@@ -1,0 +1,14 @@
+[versions]
+spring-boot = "4.1.2"
+openapi-generator = "7.14.0"
+# 7.40 and 7.41 reference rewrite-bom 8.91.0, which is not on Maven Central yet
+rewrite-plugin = "7.39.0"
+
+[libraries]
+spring-boot-dependencies = { module = "org.springframework.boot:spring-boot-dependencies", version.ref = "spring-boot" }
+common = { module = "com.javanix.pinmap:common", version = "0.1.0-SNAPSHOT" }
+
+[plugins]
+spring-boot = { id = "org.springframework.boot", version.ref = "spring-boot" }
+openapi-generator = { id = "org.openapi.generator", version.ref = "openapi-generator" }
+rewrite = { id = "org.openrewrite.rewrite", version.ref = "rewrite-plugin" }

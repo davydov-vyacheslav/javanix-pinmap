@@ -1,0 +1,8 @@
+[versions]
+# 7.40 and 7.41 reference rewrite-bom 8.91.0, which is not on Maven Central yet
+rewrite-plugin = "7.39.0"
+
+[libraries]
+
+[plugins]
+rewrite = { id = "org.openrewrite.rewrite", version.ref = "rewrite-plugin" }

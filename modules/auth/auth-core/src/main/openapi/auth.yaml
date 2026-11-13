@@ -1,0 +1,103 @@
+openapi: 3.0.3
+info:
+  title: Pin-map Auth API
+  version: 0.1.0
+  description: |
+    Sign-in with GitHub or Google, and the current user.
+
+    After sign-in this module issues a short-lived signed JWT. Browsers get it in an HttpOnly, Secure, SameSite=Lax
+    cookie (`PINMAP_TOKEN`); other clients may send it as `Authorization: Bearer`. Every module validates the token
+    itself and reads the user id from the `sub` claim, so no module calls this one.
+    State-changing requests must send the CSRF token from the `XSRF-TOKEN` cookie in the `X-XSRF-TOKEN` header.
+    OpenAPI 3.0.3 is used on purpose: openapi-generator support for 3.1 is still partial.
+servers:
+  - url: /api/v1
+tags:
+  - name: auth
+paths:
+  /auth/login/{provider}:
+    get:
+      operationId: startLogin
+      tags: [auth]
+      summary: Start OAuth login
+      description: Redirects to the provider. After the callback the token cookie is set and the user is sent to `returnTo` (same-origin paths only).
+      security: []
+      parameters:
+        - name: provider
+          in: path
+          required: true
+          schema: { $ref: '#/components/schemas/Provider' }
+        - name: returnTo
+          in: query
+          schema: { type: string, default: / }
+      responses:
+        '302':
+          description: Redirect to the identity provider
+        '400':
+          $ref: '#/components/responses/Problem'
+  /auth/logout:
+    post:
+      operationId: logout
+      tags: [auth]
+      summary: Sign out (clears the token cookie)
+      security:
+        - tokenCookie: []
+        - bearerAuth: []
+      responses:
+        '204':
+          description: Signed out
+  /auth/me:
+    get:
+      operationId: getCurrentUser
+      tags: [auth]
+      summary: Current user (profile for the SPA, which cannot read the HttpOnly token). 401 means signed out
+      security:
+        - tokenCookie: []
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Current user
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/User' }
+        '401':
+          $ref: '#/components/responses/Problem'
+components:
+  securitySchemes:
+    tokenCookie:
+      type: apiKey
+      in: cookie
+      name: PINMAP_TOKEN
+      description: Signed JWT in an HttpOnly cookie (browsers). The user id is the `sub` claim.
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  responses:
+    Problem:
+      description: Error
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+  schemas:
+    Provider:
+      type: string
+      enum: [github, google]
+    User:
+      type: object
+      required: [id, displayName, provider]
+      properties:
+        id: { type: string, format: uuid }
+        displayName: { type: string }
+        avatarUrl: { type: string, format: uri, nullable: true }
+        provider: { $ref: '#/components/schemas/Provider' }
+    Problem:
+      type: object
+      description: RFC 9457 problem details
+      required: [title, status]
+      properties:
+        type: { type: string, default: 'about:blank' }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        instance: { type: string }

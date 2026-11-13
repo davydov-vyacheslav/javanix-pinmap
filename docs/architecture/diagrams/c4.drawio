@@ -1,0 +1,158 @@
+<mxfile host="drawio-plugin" modified="2026-11-13T21:45:59.853Z" agent="Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/150.0.0.0 Safari/537.36" version="22.1.22" etag="doDsQNfDci9IxMOkl_We" type="embed" pages="3">
+  <diagram id="p0" name="C1 System context">
+    <mxGraphModel dx="358" dy="299" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1654" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="trav" value="&lt;b&gt;Traveler&lt;/b&gt;&lt;br&gt;&lt;i&gt;[Person]&lt;/i&gt;&lt;br&gt;&lt;br&gt;Records trips as a tree of pins, clones and shares projects" style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fontFamily=Helvetica;arcSize=20;fillColor=#08427B;strokeColor=#073B6F;fontColor=#ffffff;" parent="1" vertex="1">
+          <mxGeometry x="80" y="40" width="240" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="view" value="&lt;b&gt;Viewer&lt;/b&gt;&lt;br&gt;&lt;i&gt;[Person]&lt;/i&gt;&lt;br&gt;&lt;br&gt;Opens a shared read-only project through an anonymous link" style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fontFamily=Helvetica;arcSize=20;fillColor=#08427B;strokeColor=#073B6F;fontColor=#ffffff;" parent="1" vertex="1">
+          <mxGeometry x="400" y="40" width="240" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="sys" value="&lt;b&gt;Pin-map&lt;/b&gt;&lt;br&gt;&lt;i&gt;[Software system]&lt;/i&gt;&lt;br&gt;&lt;br&gt;Offline-capable travel graph on a map" style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fontFamily=Helvetica;fillColor=#1168BD;strokeColor=#0B4884;fontColor=#ffffff;" parent="1" vertex="1">
+          <mxGeometry x="240" y="300" width="260" height="130" as="geometry" />
+        </mxCell>
+        <mxCell id="gh" value="&lt;b&gt;GitHub&lt;/b&gt;&lt;br&gt;&lt;i&gt;[External system]&lt;/i&gt;&lt;br&gt;&lt;br&gt;OAuth identity provider" style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fontFamily=Helvetica;fillColor=#999999;strokeColor=#8A8A8A;fontColor=#ffffff;" parent="1" vertex="1">
+          <mxGeometry x="700" y="260" width="220" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="gg" value="&lt;b&gt;Google&lt;/b&gt;&lt;br&gt;&lt;i&gt;[External system]&lt;/i&gt;&lt;br&gt;&lt;br&gt;OAuth identity provider" style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fontFamily=Helvetica;fillColor=#999999;strokeColor=#8A8A8A;fontColor=#ffffff;" parent="1" vertex="1">
+          <mxGeometry x="700" y="420" width="220" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="e101" value="Creates, edits, clones and shares projects" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;fontSize=11;strokeColor=default;fontColor=default;labelBackgroundColor=default;fontFamily=Helvetica;exitX=0.5;exitY=1;entryX=0.25;entryY=0;" parent="1" source="trav" target="sys" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e102" value="Views a shared project" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;fontSize=11;strokeColor=default;fontColor=default;labelBackgroundColor=default;fontFamily=Helvetica;exitX=0.5;exitY=1;entryX=0.75;entryY=0;" parent="1" source="view" target="sys" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e103" value="Signs users in [OAuth2]" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;fontSize=11;strokeColor=default;fontColor=default;labelBackgroundColor=default;fontFamily=Helvetica;" parent="1" source="sys" target="gh" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e104" value="Signs users in [OAuth2]" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;fontSize=11;strokeColor=default;fontColor=default;labelBackgroundColor=default;fontFamily=Helvetica;" parent="1" source="sys" target="gg" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="p1" name="C2 Containers">
+    <mxGraphModel dx="358" dy="299" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1654" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="trav" value="&lt;b&gt;Traveler&lt;/b&gt;&lt;br&gt;&lt;i&gt;[Person]&lt;/i&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fontFamily=Helvetica;arcSize=20;fillColor=#08427B;strokeColor=#073B6F;fontColor=#ffffff;" parent="1" vertex="1">
+          <mxGeometry x="80" y="10" width="200" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="view" value="&lt;b&gt;Viewer&lt;/b&gt;&lt;br&gt;&lt;i&gt;[Person]&lt;/i&gt;&lt;br&gt;&lt;br&gt;Anonymous link" style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fontFamily=Helvetica;arcSize=20;fillColor=#08427B;strokeColor=#073B6F;fontColor=#ffffff;" parent="1" vertex="1">
+          <mxGeometry x="340" y="10" width="200" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="b" value="&lt;b&gt;Pin-map&lt;/b&gt; [Software system]" style="rounded=1;whiteSpace=wrap;html=1;fillColor=none;strokeColor=default;dashed=1;dashPattern=8 8;verticalAlign=top;align=right;spacingRight=12;spacingTop=4;fontSize=12;fontFamily=Helvetica;" parent="1" vertex="1">
+          <mxGeometry x="40" y="140" width="960" height="540" as="geometry" />
+        </mxCell>
+        <mxCell id="web" value="&lt;b&gt;Web App&lt;/b&gt;&lt;br&gt;&lt;i&gt;[React, Vite, MapLibre GL]&lt;/i&gt;&lt;br&gt;&lt;br&gt;Offline-capable PWA, IndexedDB outbox" style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fontFamily=Helvetica;fillColor=#438DD5;strokeColor=#3C7FC0;fontColor=#ffffff;" parent="1" vertex="1">
+          <mxGeometry x="70" y="200" width="230" height="140" as="geometry" />
+        </mxCell>
+        <mxCell id="px" value="&lt;b&gt;Reverse proxy&lt;/b&gt;&lt;br&gt;&lt;i&gt;[nginx or Caddy]&lt;/i&gt;&lt;br&gt;&lt;br&gt;/api and SPA to the app, /tiles from storage" style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fontFamily=Helvetica;fillColor=#438DD5;strokeColor=#3C7FC0;fontColor=#ffffff;" parent="1" vertex="1">
+          <mxGeometry x="370" y="200" width="220" height="140" as="geometry" />
+        </mxCell>
+        <mxCell id="app" value="&lt;b&gt;Pin-map App&lt;/b&gt;&lt;br&gt;&lt;i&gt;[Java 25, Spring Boot]&lt;/i&gt;&lt;br&gt;&lt;br&gt;Monolith: auth, geo and pins APIs. Serves the SPA." style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fontFamily=Helvetica;fillColor=#438DD5;strokeColor=#3C7FC0;fontColor=#ffffff;" parent="1" vertex="1">
+          <mxGeometry x="680" y="200" width="260" height="140" as="geometry" />
+        </mxCell>
+        <mxCell id="pg" value="&lt;b&gt;PostgreSQL&lt;/b&gt;&lt;br&gt;&lt;i&gt;[Database]&lt;/i&gt;&lt;br&gt;&lt;br&gt;Schemas: auth, pins, geo" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=15;fillColor=#438DD5;strokeColor=#3C7FC0;fontColor=#ffffff;fontFamily=Helvetica;" parent="1" vertex="1">
+          <mxGeometry x="700" y="480" width="200" height="130" as="geometry" />
+        </mxCell>
+        <mxCell id="obj" value="&lt;b&gt;Object storage&lt;/b&gt;&lt;br&gt;&lt;i&gt;[SeaweedFS S3 or filesystem]&lt;/i&gt;&lt;br&gt;&lt;br&gt;PMTiles" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=15;fillColor=#438DD5;strokeColor=#3C7FC0;fontColor=#ffffff;fontFamily=Helvetica;" parent="1" vertex="1">
+          <mxGeometry x="380" y="480" width="200" height="130" as="geometry" />
+        </mxCell>
+        <mxCell id="gh" value="&lt;b&gt;GitHub&lt;/b&gt;&lt;br&gt;&lt;i&gt;[External system]&lt;/i&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fontFamily=Helvetica;fillColor=#999999;strokeColor=#8A8A8A;fontColor=#ffffff;" parent="1" vertex="1">
+          <mxGeometry x="1100" y="190" width="200" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="gg" value="&lt;b&gt;Google&lt;/b&gt;&lt;br&gt;&lt;i&gt;[External system]&lt;/i&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fontFamily=Helvetica;fillColor=#999999;strokeColor=#8A8A8A;fontColor=#ffffff;" parent="1" vertex="1">
+          <mxGeometry x="1100" y="330" width="200" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="e101" value="Uses [HTTPS]" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;fontSize=11;strokeColor=default;fontColor=default;labelBackgroundColor=default;fontFamily=Helvetica;exitX=0.5;exitY=1;entryX=0.25;entryY=0;" parent="1" source="trav" target="web" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e102" value="Opens link [HTTPS]" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;fontSize=11;strokeColor=default;fontColor=default;labelBackgroundColor=default;fontFamily=Helvetica;exitX=0.5;exitY=1;entryX=0.75;entryY=0;" parent="1" source="view" target="web" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e103" value="Requests [HTTPS]" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;fontSize=11;strokeColor=default;fontColor=default;labelBackgroundColor=default;fontFamily=Helvetica;" parent="1" source="web" target="px" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e104" value="/api and SPA [HTTP]" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;fontSize=11;strokeColor=default;fontColor=default;labelBackgroundColor=default;fontFamily=Helvetica;" parent="1" source="px" target="app" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e105" value="/tiles, anonymous read [S3 / FS]" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;fontSize=11;strokeColor=default;fontColor=default;labelBackgroundColor=default;fontFamily=Helvetica;" parent="1" source="px" target="obj" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="imp" value="PMTiles and GeoNames are loaded by import scripts (ops tooling), not by the app." style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=top;fontSize=11;fontFamily=Helvetica;" parent="1" vertex="1">
+          <mxGeometry x="60" y="560" width="260" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="e106" value="Reads and writes [JDBC]" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;fontSize=11;strokeColor=default;fontColor=default;labelBackgroundColor=default;fontFamily=Helvetica;" parent="1" source="app" target="pg" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e107" value="OAuth2" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;fontSize=11;strokeColor=default;fontColor=default;labelBackgroundColor=default;fontFamily=Helvetica;" parent="1" source="app" target="gh" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e108" value="OAuth2" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;fontSize=11;strokeColor=default;fontColor=default;labelBackgroundColor=default;fontFamily=Helvetica;" parent="1" source="app" target="gg" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="p2" name="C3 App components">
+    <mxGraphModel dx="1400" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1654" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="web" value="&lt;b&gt;Web App&lt;/b&gt;&lt;br&gt;&lt;i&gt;[Container]&lt;/i&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fontFamily=Helvetica;fillColor=#438DD5;strokeColor=#3C7FC0;fontColor=#ffffff;" vertex="1" parent="1">
+          <mxGeometry x="20" y="330" width="180" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="b" value="&lt;b&gt;Pin-map App&lt;/b&gt; [Container: Java 25, Spring Boot]" style="rounded=1;whiteSpace=wrap;html=1;fillColor=none;strokeColor=default;dashed=1;dashPattern=8 8;verticalAlign=top;align=right;spacingRight=12;spacingTop=4;fontSize=12;fontFamily=Helvetica;" vertex="1" parent="1">
+          <mxGeometry x="240" y="40" width="720" height="700" as="geometry" />
+        </mxCell>
+        <mxCell id="map" value="&lt;b&gt;geo&lt;/b&gt;&lt;br&gt;&lt;i&gt;[Module]&lt;/i&gt;&lt;br&gt;&lt;br&gt;City search and city index" style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fontFamily=Helvetica;fillColor=#85BBF0;strokeColor=#5D82A8;fontColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="300" y="100" width="220" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="pins" value="&lt;b&gt;pins&lt;/b&gt;&lt;br&gt;&lt;i&gt;[Module]&lt;/i&gt;&lt;br&gt;&lt;br&gt;Projects, pin tree, clone, share. Modulith: project, pin, sharing" style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fontFamily=Helvetica;fillColor=#85BBF0;strokeColor=#5D82A8;fontColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="300" y="330" width="220" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="auth" value="&lt;b&gt;auth&lt;/b&gt;&lt;br&gt;&lt;i&gt;[Module]&lt;/i&gt;&lt;br&gt;&lt;br&gt;OAuth login, users, sessions, issues the JWT" style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fontFamily=Helvetica;fillColor=#85BBF0;strokeColor=#5D82A8;fontColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="300" y="560" width="220" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="rule" value="Rule: modules never depend on each other. They share only the JWT claims (the user id is sub)." style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=top;fontSize=11;fontFamily=Helvetica;" vertex="1" parent="1">
+          <mxGeometry x="620" y="580" width="320" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="pg" value="&lt;b&gt;PostgreSQL&lt;/b&gt;&lt;br&gt;&lt;i&gt;[Database]&lt;/i&gt;" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=15;fillColor=#438DD5;strokeColor=#3C7FC0;fontColor=#ffffff;fontFamily=Helvetica;" vertex="1" parent="1">
+          <mxGeometry x="1100" y="330" width="180" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="tilesnote" value="Tiles are served by the reverse proxy straight from storage, not by this container." style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=top;fontSize=11;fontFamily=Helvetica;" vertex="1" parent="1">
+          <mxGeometry x="1060" y="120" width="260" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="gh" value="&lt;b&gt;GitHub&lt;/b&gt;&lt;br&gt;&lt;i&gt;[External]&lt;/i&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fontFamily=Helvetica;fillColor=#999999;strokeColor=#8A8A8A;fontColor=#ffffff;" vertex="1" parent="1">
+          <mxGeometry x="300" y="790" width="180" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="gg" value="&lt;b&gt;Google&lt;/b&gt;&lt;br&gt;&lt;i&gt;[External]&lt;/i&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fontFamily=Helvetica;fillColor=#999999;strokeColor=#8A8A8A;fontColor=#ffffff;" vertex="1" parent="1">
+          <mxGeometry x="560" y="790" width="180" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="e101" value="REST: city search" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;fontSize=11;strokeColor=default;fontColor=default;labelBackgroundColor=default;fontFamily=Helvetica;exitX=1;exitY=0.2;entryX=0;entryY=0.5;" edge="1" parent="1" source="web" target="map">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e102" value="REST: projects, sharing" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;fontSize=11;strokeColor=default;fontColor=default;labelBackgroundColor=default;fontFamily=Helvetica;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="web" target="pins">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e103" value="REST: login, session" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;fontSize=11;strokeColor=default;fontColor=default;labelBackgroundColor=default;fontFamily=Helvetica;exitX=1;exitY=0.8;entryX=0;entryY=0.5;" edge="1" parent="1" source="web" target="auth">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e104" value="JDBC: schemas auth, pins, geo" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;fontSize=11;strokeColor=default;fontColor=default;labelBackgroundColor=default;fontFamily=Helvetica;exitX=1;exitY=0.45;entryX=0;entryY=0.5;" edge="1" parent="1" source="b" target="pg">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e105" value="OAuth2" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;fontSize=11;strokeColor=default;fontColor=default;labelBackgroundColor=default;fontFamily=Helvetica;" edge="1" parent="1" source="auth" target="gh">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e106" value="OAuth2" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;fontSize=11;strokeColor=default;fontColor=default;labelBackgroundColor=default;fontFamily=Helvetica;exitX=0.9;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="auth" target="gg">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

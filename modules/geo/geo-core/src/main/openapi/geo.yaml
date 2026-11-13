@@ -1,0 +1,96 @@
+openapi: 3.0.3
+info:
+  title: Pin-map Geo API
+  version: 0.1.0
+  description: |
+    City search, and the city index export used by offline mode. All endpoints are public (anonymous viewers of shared projects need the map).
+    The tile archive is not part of this API: the reverse proxy serves it from storage at `/tiles/world.pmtiles` (ADR-0007).
+    The MapLibre style, fonts and sprites are static files of the web app and are not served here.
+    Data comes from OpenStreetMap (© OpenStreetMap contributors, ODbL) and GeoNames (CC BY 4.0).
+servers:
+  - url: /api/v1
+tags:
+  - name: geo
+paths:
+  /geo/cities:
+    get:
+      operationId: searchCities
+      tags: [geo]
+      summary: Search cities by name prefix
+      security: []
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema: { type: string, minLength: 2, maxLength: 100 }
+        - name: countryCode
+          in: query
+          description: ISO 3166-1 alpha-2
+          schema: { type: string, minLength: 2, maxLength: 2 }
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 50, default: 10 }
+      responses:
+        '200':
+          description: Matching cities, best match first
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/City' }
+        '400':
+          $ref: '#/components/responses/Problem'
+  /geo/cities/export:
+    get:
+      operationId: exportCities
+      tags: [geo]
+      summary: Whole city index, for offline mode
+      description: |
+        Exists for offline mode. The web app downloads the city index after the first sign-in and keeps it fresh with `ETag`,
+        so city search, and therefore adding pins, works without a connection.
+        Gzip-compressed NDJSON, one `City` per line.
+      security: []
+      parameters:
+        - name: If-None-Match
+          in: header
+          schema: { type: string }
+      responses:
+        '200':
+          description: City index
+          headers:
+            ETag: { schema: { type: string } }
+            Content-Encoding: { schema: { type: string, example: gzip } }
+          content:
+            application/x-ndjson:
+              schema: { type: string, format: binary }
+        '304':
+          description: Not modified
+components:
+  responses:
+    Problem:
+      description: Error
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+  schemas:
+    City:
+      type: object
+      required: [geonamesId, name, countryCode, lat, lon]
+      properties:
+        geonamesId: { type: integer, format: int64 }
+        name: { type: string }
+        countryCode: { type: string, minLength: 2, maxLength: 2 }
+        admin1: { type: string, nullable: true, description: First-level administrative area }
+        lat: { type: number, format: double, minimum: -90, maximum: 90 }
+        lon: { type: number, format: double, minimum: -180, maximum: 180 }
+        population: { type: integer, format: int64, nullable: true }
+    Problem:
+      type: object
+      description: RFC 9457 problem details
+      required: [title, status]
+      properties:
+        type: { type: string, default: 'about:blank' }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        instance: { type: string }
