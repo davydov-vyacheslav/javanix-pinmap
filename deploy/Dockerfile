@@ -4,7 +4,7 @@
 # Build: docker build -f deploy/Dockerfile --secret id=npm_token,env=NODE_AUTH_TOKEN .
 # Base images are pinned by digest (the tag is the human-readable part; Dependabot, ecosystem docker, proposes updates).
 # alpine gets `apk upgrade` at build time, so security fixes of the packages still arrive.
-FROM node:24-alpine@sha256:da569d43a16b0fb87cfd57abdbf55e8bf7175a19683ebca4328bbddb68061a4c AS frontend-build
+FROM node:26-alpine@sha256:0b8e30cad39525bc7475b098af04fae90f37a981945a51bc129288087ec9129f AS frontend-build
 WORKDIR /app
 COPY api/ api/
 COPY frontend/ frontend/
@@ -18,7 +18,7 @@ RUN --mount=type=cache,target=/root/.npm \
 ARG APP_VERSION=dev
 RUN VITE_APP_VERSION=$APP_VERSION npm run build
 
-FROM gradle:9.9.1-jdk25@sha256:9d2e0d1719260ba3d5b15c8d5071b7bc30dbfba6162c18acf620dd48a6c7531a AS backend-build
+FROM gradle:9.9.2-jdk25@sha256:a16370cdf4fab2bdec80810ba7f7d577fc2ce86eb1332b067031fcc19d947ed5 AS backend-build
 WORKDIR /src
 COPY backend/ backend/
 COPY api/ api/
