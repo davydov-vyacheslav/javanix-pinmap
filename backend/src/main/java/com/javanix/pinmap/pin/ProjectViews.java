@@ -3,7 +3,7 @@ package com.javanix.pinmap.pin;
 import com.javanix.pinmap.api.model.Project;
 import com.javanix.pinmap.api.model.ProjectWithPins;
 import com.javanix.pinmap.api.model.Role;
-import com.javanix.pinmap.common.ApiMapping;
+import com.javanix.portal.web.ApiMapping;
 import com.javanix.pinmap.pin.internal.ConnectionService;
 import com.javanix.pinmap.project.ProjectView;
 import java.util.List;

@@ -34,7 +34,10 @@ trap 'rm -rf "$work"; [ -z "$tmp" ] || rm -f "$tmp"' EXIT
 if [ "$build" = latest ]; then
   download https://build-metadata.protomaps.dev/builds.json "$work/builds.json"
   key=$(jq -r 'sort_by(.uploaded) | last | .key' "$work/builds.json")
-  [ -n "$key" ] && [ "$key" != null ] || { echo "no build in builds.json" >&2; exit 1; }
+  if [ -z "$key" ] || [ "$key" = null ]; then
+    echo "no build in builds.json" >&2
+    exit 1
+  fi
 else
   key=${build%.pmtiles}.pmtiles
 fi

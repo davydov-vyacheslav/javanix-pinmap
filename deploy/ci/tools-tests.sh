@@ -113,7 +113,9 @@ assets=$work/map
 echo 0 > "$FAKE_COUNTER"
 FAKE_FAILS=1 PATH=$fake:$PATH MAP_ASSETS_DIR=$assets ASSETS_REF=test "$tools/map-assets.sh" >/dev/null 2>&1 \
   || fail "map-assets.sh did not survive one failed download"
-[ -f "$assets/fonts/Noto Sans Regular/0-255.pbf" ] && [ -f "$assets/sprites/v4/light.json" ] || fail "map-assets.sh left an incomplete directory"
+if [ ! -f "$assets/fonts/Noto Sans Regular/0-255.pbf" ] || [ ! -f "$assets/sprites/v4/light.json" ]; then
+  fail "map-assets.sh left an incomplete directory"
+fi
 [ "$(cat "$FAKE_COUNTER")" = 2 ] || fail "map-assets.sh downloaded $(cat "$FAKE_COUNTER") times, expected 2"
 ok "map-assets.sh retries the download and installs fonts and sprites"
 

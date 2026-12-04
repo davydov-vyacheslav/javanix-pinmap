@@ -2,8 +2,8 @@ package com.javanix.pinmap;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.javanix.pinmap.testkit.TestInfra;
-import com.javanix.pinmap.testkit.TestPostgres;
+import com.javanix.portal.testkit.PortalTestInfra;
+import com.javanix.portal.testkit.TestPostgres;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -21,7 +21,7 @@ import org.springframework.context.annotation.Import;
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = "management.server.port=0")
 @AutoConfigureMockMvc
-@Import({TestInfra.class, TestPostgres.class})
+@Import({PortalTestInfra.class, TestPostgres.class})
 class ManagementPortTests {
 
     private static final HttpClient HTTP = HttpClient.newBuilder().followRedirects(HttpClient.Redirect.NEVER).build();

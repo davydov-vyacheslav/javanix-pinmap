@@ -2,7 +2,7 @@ package com.javanix.pinmap.sharing.internal.web;
 
 import com.javanix.pinmap.api.model.ProjectExport;
 import com.javanix.pinmap.api.model.Role;
-import com.javanix.pinmap.common.ApiMapping;
+import com.javanix.portal.web.ApiMapping;
 import com.javanix.pinmap.identity.AccountExportContributor;
 import com.javanix.pinmap.pin.ProjectViews;
 import com.javanix.pinmap.project.ProjectService;

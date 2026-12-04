@@ -4,7 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.tuple;
 
-import com.javanix.pinmap.common.InvalidRequestException;
+import com.javanix.portal.web.InvalidRequestException;
 import com.javanix.pinmap.geo.GeoFixture;
 import com.javanix.pinmap.geo.internal.CityEntity;
 import com.javanix.pinmap.testkit.IntegrationTest;

@@ -1,13 +1,14 @@
 package com.javanix.pinmap.testkit;
 
 import com.javanix.pinmap.identity.UserCreatedEvent;
-import com.javanix.pinmap.identity.internal.ExternalProfile;
+import com.javanix.portal.identity.ExternalProfile;
 import com.javanix.pinmap.identity.internal.persistence.CredentialEntity;
 import com.javanix.pinmap.identity.internal.persistence.CredentialRepository;
 import com.javanix.pinmap.identity.internal.persistence.UserEntity;
 import com.javanix.pinmap.identity.internal.persistence.UserRepository;
 import com.javanix.pinmap.settings.internal.UserSettingsRepository;
-import com.javanix.pinmap.identity.security.UserPrincipal;
+import com.javanix.portal.identity.UserPrincipal;
+import com.javanix.portal.testkit.Api;
 import jakarta.servlet.http.Cookie;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -112,10 +113,11 @@ public class TestUsers {
     public record TwoUsers(TestUser a, TestUser b) {
     }
 
-    public record TestUser(UUID id, String sessionId) {
+    public record TestUser(UUID id, String sessionId) implements Api.SessionCarrier {
 
         /** DefaultCookieSerializer base64-encodes the session id. */
-        Cookie cookie() {
+        @Override
+        public Cookie cookie() {
             return new Cookie("SESSION", Base64.getEncoder().encodeToString(sessionId.getBytes(StandardCharsets.UTF_8)));
         }
     }

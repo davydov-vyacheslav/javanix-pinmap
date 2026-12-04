@@ -1,6 +1,7 @@
 package com.javanix.pinmap.testkit;
 
-import com.javanix.pinmap.testkit.Api.Res;
+import com.javanix.portal.testkit.Api;
+import com.javanix.portal.testkit.Api.Res;
 import java.util.UUID;
 
 /** JSON bodies and calls for the trip tests (projects, pins, connections, share links). */

@@ -1,4 +1,4 @@
 #
-#Fri Dec 04 12:37:21 EET 2026
-classes\ that\ are\ interfaces\ and\ are\ not\ annotations\ and\ reside\ outside\ of\ package\ 'com.javanix.pinmap.api..'\ and\ are\ not\ assignable\ to\ org.springframework.data.repository.Repository\ and\ are\ not\ annotated\ with\ @Mapper\ should\ not\ have\ exactly\ one\ implementation=a1ec55b7-c65b-4b36-bd21-dc8d0ed03d40
-classes\ that\ reside\ in\ any\ package\ ['com.javanix.pinmap.identity',\ 'com.javanix.pinmap.settings',\ 'com.javanix.pinmap.geo',\ 'com.javanix.pinmap.project',\ 'com.javanix.pinmap.pin',\ 'com.javanix.pinmap.sharing']\ and\ are\ top\ level\ classes\ and\ have\ simple\ name\ not\ ending\ with\ 'package-info'\ should\ be\ used\ outside\ its\ module=aa8e9a5e-72df-4525-a621-f1e4a7829e39
+#Fri Dec 04 17:22:40 EET 2026
+portal\:\ a\ module\ root\ class\ is\ used\ by\ another\ module=c66a3258-34b5-4156-b9b4-c89b833321f6
+portal\:\ an\ interface\ has\ more\ than\ one\ implementation\ or\ is\ provided\ by\ the\ framework=d730d0b9-ef91-4133-972e-a40d68f1d72d

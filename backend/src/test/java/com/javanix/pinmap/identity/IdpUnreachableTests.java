@@ -4,7 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.javanix.pinmap.testkit.TestPostgres;
+import com.javanix.portal.testkit.TestPostgres;
 import java.io.IOException;
 import java.net.ServerSocket;
 import org.junit.jupiter.api.Test;
@@ -28,9 +28,9 @@ class IdpUnreachableTests {
         try (var socket = new ServerSocket(0)) {
             port = socket.getLocalPort();
         }
-        registry.add("pinmap.auth.idp.issuer", () -> "http://127.0.0.1:" + port);
-        registry.add("pinmap.auth.idp.client-id", () -> "pinmap");
-        registry.add("pinmap.auth.idp.client-secret", () -> "s3cret");
+        registry.add("portal.auth.idp.issuer", () -> "http://127.0.0.1:" + port);
+        registry.add("portal.auth.idp.client-id", () -> "pinmap");
+        registry.add("portal.auth.idp.client-secret", () -> "s3cret");
     }
 
     @Autowired MockMvc mvc;

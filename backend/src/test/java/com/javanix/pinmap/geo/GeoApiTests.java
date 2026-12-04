@@ -4,7 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.javanix.pinmap.geo.internal.search.CityRepository;
 import com.javanix.pinmap.geo.internal.search.DatasetRepository;
-import com.javanix.pinmap.testkit.Api;
+import com.javanix.portal.testkit.Api;
 import com.javanix.pinmap.testkit.IntegrationTest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

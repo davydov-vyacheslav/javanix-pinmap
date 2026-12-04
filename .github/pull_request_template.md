@@ -9,4 +9,4 @@
 - [ ] Tests for every new scenario; `cd backend && ./gradlew test` and the frontend checks pass
 - [ ] `docs/REVIEW_LESSONS.md` read; no new native queries, no formula outside `geo.internal.nearby`
 - [ ] No secrets, tokens or local paths in the diff
-- [ ] Chart or Dockerfile changed: `deploy/ci/chart-static.sh` and `deploy/ci/tools-tests.sh` pass
+- [ ] Chart or Dockerfile changed: `chart-static.sh` (see `CONTRIBUTING.md`) and `deploy/ci/tools-tests.sh` pass

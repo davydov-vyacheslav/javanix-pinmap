@@ -1,11 +1,12 @@
 package com.javanix.pinmap.project;
 
 import com.javanix.pinmap.api.model.ProjectColor;
-import com.javanix.pinmap.common.InvalidRequestException;
+import com.javanix.portal.web.InvalidRequestException;
 import com.javanix.pinmap.common.Limits;
-import com.javanix.pinmap.common.NotFoundException;
-import com.javanix.pinmap.common.RuleViolationException;
-import com.javanix.pinmap.common.Violation;
+import com.javanix.portal.web.NotFoundException;
+import com.javanix.portal.web.RuleViolationException;
+import com.javanix.portal.web.ProblemCodes;
+import com.javanix.portal.web.Violation;
 import com.javanix.pinmap.project.internal.ProjectEntity;
 import com.javanix.pinmap.project.internal.ProjectRepository;
 import java.time.Clock;
@@ -195,7 +196,7 @@ public class ProjectService {
 
     private void requireRoomForAnotherProject(UUID userId) {
         if (projects.countByUserId(userId) >= limits.maxProjects()) {
-            throw new RuleViolationException(HttpStatus.UNPROCESSABLE_ENTITY, Limits.LIMIT_REACHED);
+            throw new RuleViolationException(HttpStatus.UNPROCESSABLE_ENTITY, ProblemCodes.LIMIT_REACHED);
         }
     }
 

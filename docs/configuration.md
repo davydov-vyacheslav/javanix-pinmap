@@ -1,20 +1,22 @@
 # Configuration
 
-Non-secret settings are chart values rendered into a ConfigMap as Spring configuration; secrets are mounted files named after the Spring property and imported with `configtree:`. Local runs use the portal's k3d and `bootRun`. See `docs/infra-contract.md`.
+Non-secret settings are chart values rendered into a ConfigMap as Spring configuration; secrets are mounted files named after the Spring property and imported with `configtree:`. Local runs use the portal's k3d and `bootRun`. See `docs/infra-contract.md`. The keys `portal.*` belong to the shared libraries `javanix-common-identity` and `javanix-common-web` (see `infrastructure/shared/README.md` there); the keys `pinmap.*` are the app's own.
 
 | Property | Where | Description |
 |---|---|---|
 | `spring.datasource.url` | chart values `database.host`, `port`, `name` | JDBC URL of the database `pinmap` on the portal PostgreSQL |
 | `spring.datasource.username` / `password` | secret `pinmap-db` (files) | credentials of the role `pinmap` |
-| `pinmap.auth.idp.issuer` | `auth.idp.issuer` | public issuer of the portal IdP, no trailing slash |
-| `pinmap.auth.idp.internal-url` | `auth.idp.internalUrl` | optional base for server-side IdP calls |
-| `pinmap.auth.idp.client-id` | `auth.idp.clientId` | `pinmap` |
-| `pinmap.auth.idp.client-secret` | secret `pinmap-oidc` (file) | OIDC client secret |
+| `portal.auth.idp.issuer` | `auth.idp.issuer` | public issuer of the portal IdP, no trailing slash (key of `javanix-common-identity`; env `PORTAL_AUTH_IDP_ISSUER`) |
+| `portal.auth.idp.internal-url` | `auth.idp.internalUrl` | optional base for server-side IdP calls |
+| `portal.auth.idp.client-id` | `auth.idp.clientId` | `pinmap` |
+| `portal.auth.idp.client-secret` | secret `pinmap-oidc` (file named `portal.auth.idp.client-secret`) | OIDC client secret |
 | `pinmap.sample-data.enabled` | env `PINMAP_SAMPLE_DATA_ENABLED`, default `true` | every new account gets a sample project "Spain trip" (six pins, five connections) in the sign-up transaction; read at run time; the test profile sets it to `false` |
-| `pinmap.portal.apps-url` | `portal.appsUrl` | public `apps.json` of the portal; empty means no app switcher; its origin is also allowed in `img-src` and `connect-src` of the Content-Security-Policy |
+| `portal.apps-url` | `portal.appsUrl` | public `apps.json` of the portal; empty means no app switcher; its origin is also allowed in `img-src` and `connect-src` of the Content-Security-Policy |
+| `portal.security.public-get` | `application.yaml` | what anyone may GET without a session: `/api/v1/info`, `/api/v1/geo/**`, `/api/v1/shared/*` |
+| `portal.security.csp.<directive>` | `application.yaml` | what pin-map adds to the Content-Security-Policy of the library: `img-src` `blob:`, `worker-src` and `child-src` `'self', blob:` (MapLibre) |
 | `management.server.port` | chart `extraPorts` | 8081, container-only |
 | `pinmap.limits.max-projects` / `max-pins` / `max-connections` | defaults `200` / `500` / `1500` | per user, per project, per project; beyond them 422 `limit_reached` (a clone counts as a project; a repeated create does not count) |
-| `pinmap.limits.max-body-bytes` | default `1048576` | largest request body; beyond it 413 `payload_too_large` (checked ahead of the security chain) |
+| `portal.limits.max-body-bytes` | default `1048576` | largest request body; beyond it 413 `payload_too_large` (checked ahead of the security chain; key of `javanix-common-web`) |
 | `spring.session.timeout` | default `30d` | session timeout; the `SESSION` cookie `Max-Age` is the same (written once, at sign-in) |
 
 ## Chart values of the ops Jobs and the tiles (`deploy/chart/values.yaml`)

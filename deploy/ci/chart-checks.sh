@@ -1,7 +1,7 @@
 #!/bin/sh
 # Pin-map-specific chart checks: the values schema must hold the app's contract, and the pieces specific to this
 # chart (tiles nginx, PVC, /tiles Ingress, ops Jobs) must be there and must not use env vars for secrets. Generic checks
-# (lint, kubeconform, forbidden kinds) are the portal's reusable workflow, or chart-static.sh locally.
+# (lint, kubeconform, forbidden kinds) are the portal's reusable workflow, or ../infrastructure/scripts/ci/chart-static.sh locally.
 # Usage: deploy/ci/chart-checks.sh [chart dir] [values file]
 set -eu
 root=$(cd "$(dirname "$0")/../.." && pwd)
@@ -62,6 +62,12 @@ if helm template pinmap "$chart" -f "$values" --show-only templates/tiles.yaml |
   echo "the tiles objects carry the app's name label" >&2
   exit 1
 fi
+
+# the keys of the shared libraries (javanix-common-identity): the IdP settings are portal.auth.idp.*, the client secret is
+# mounted as the file portal.auth.idp.client-secret, and no pinmap.* key of the earlier copies is rendered
+printf '%s\n' "$rendered" | grep -q 'path: portal.auth.idp.client-secret' || { echo "the client secret is not mounted as the file portal.auth.idp.client-secret" >&2; exit 1; }
+printf '%s\n' "$rendered" | grep -qE 'pinmap\.(auth|portal)|PINMAP_' && { echo "an old pinmap.* key is still rendered" >&2; exit 1; }
+echo "present as expected: portal.auth.idp.* keys and the client secret file"
 
 # secrets are files: no env var carries a password or a secret
 if printf '%s\n' "$rendered" | grep -qE 'name: [A-Z_]*(PASSWORD|SECRET|TOKEN)'; then

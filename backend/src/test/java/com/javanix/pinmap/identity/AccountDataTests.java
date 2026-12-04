@@ -9,7 +9,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.javanix.pinmap.identity.internal.persistence.CredentialRepository;
 import com.javanix.pinmap.identity.internal.persistence.UserRepository;
 import com.javanix.pinmap.settings.internal.UserSettingsRepository;
-import com.javanix.pinmap.testkit.Api;
+import com.javanix.portal.testkit.Api;
 import com.javanix.pinmap.testkit.IntegrationTest;
 import com.javanix.pinmap.testkit.TestUsers;
 import java.util.List;

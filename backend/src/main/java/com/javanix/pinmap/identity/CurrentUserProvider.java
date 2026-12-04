@@ -1,9 +1,9 @@
 package com.javanix.pinmap.identity;
 
-import com.javanix.pinmap.identity.internal.exception.NotAuthenticatedException;
+import com.javanix.portal.identity.NotAuthenticatedException;
 import com.javanix.pinmap.identity.internal.persistence.UserEntity;
 import com.javanix.pinmap.identity.internal.persistence.UserRepository;
-import com.javanix.pinmap.identity.security.UserPrincipal;
+import com.javanix.portal.identity.UserPrincipal;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 import org.springframework.web.context.request.RequestAttributes;

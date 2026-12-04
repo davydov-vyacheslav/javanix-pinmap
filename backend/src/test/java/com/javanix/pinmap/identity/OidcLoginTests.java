@@ -3,12 +3,12 @@ package com.javanix.pinmap.identity;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.javanix.pinmap.identity.internal.persistence.CredentialRepository;
-import com.javanix.pinmap.testkit.Api;
-import com.javanix.pinmap.testkit.Api.Res;
+import com.javanix.portal.testkit.Api;
+import com.javanix.portal.testkit.Api.Res;
 import com.javanix.pinmap.testkit.IntegrationTest;
-import com.javanix.pinmap.testkit.OidcStub;
+import com.javanix.portal.testkit.OidcStub;
 import com.javanix.pinmap.testkit.TestUsers;
-import com.javanix.pinmap.identity.security.UserPrincipal;
+import com.javanix.portal.identity.UserPrincipal;
 import com.nimbusds.jwt.JWTClaimsSet;
 import com.nimbusds.jwt.SignedJWT;
 import jakarta.servlet.http.Cookie;

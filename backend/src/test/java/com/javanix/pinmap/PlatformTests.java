@@ -2,7 +2,7 @@ package com.javanix.pinmap;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.javanix.pinmap.testkit.Api;
+import com.javanix.portal.testkit.Api;
 import com.javanix.pinmap.testkit.IntegrationTest;
 import com.javanix.pinmap.testkit.TestUsers;
 import com.zaxxer.hikari.HikariDataSource;
@@ -85,15 +85,34 @@ class PlatformTests {
     @Test
     void contentSecurityPolicyIsOnPagesApiAndNotFound() {
         var user = api.as(users.create());
-        var expected = new String[] {"default-src 'self'", "script-src 'self'", "style-src 'self' 'unsafe-inline'",
-                "img-src 'self' data: blob: https://avatars.githubusercontent.com https://auth.example.com",
-                "font-src 'self' data:", "connect-src 'self' https://auth.example.com", "worker-src 'self' blob:",
-                "child-src 'self' blob:", "object-src 'none'", "base-uri 'self'", "form-action 'self'", "frame-ancestors 'none'"};
+        // the directives and their sources; the order of sources inside a directive does not matter to a browser
+        var expected = java.util.Map.ofEntries(
+                java.util.Map.entry("default-src", java.util.Set.of("'self'")),
+                java.util.Map.entry("script-src", java.util.Set.of("'self'")),
+                java.util.Map.entry("style-src", java.util.Set.of("'self'", "'unsafe-inline'")),
+                java.util.Map.entry("img-src", java.util.Set.of("'self'", "data:", "blob:", "https://avatars.githubusercontent.com", "https://auth.example.com")),
+                java.util.Map.entry("font-src", java.util.Set.of("'self'", "data:")),
+                java.util.Map.entry("connect-src", java.util.Set.of("'self'", "https://auth.example.com")),
+                java.util.Map.entry("worker-src", java.util.Set.of("'self'", "blob:")),
+                java.util.Map.entry("child-src", java.util.Set.of("'self'", "blob:")),
+                java.util.Map.entry("object-src", java.util.Set.of("'none'")),
+                java.util.Map.entry("base-uri", java.util.Set.of("'self'")),
+                java.util.Map.entry("form-action", java.util.Set.of("'self'")),
+                java.util.Map.entry("frame-ancestors", java.util.Set.of("'none'")));
         for (var response : new Api.Res[] {api.get("/projects/42"), user.get("/api/v1/me"), user.get("/api/v1/nope")}) {
-            assertThat(response.header("Content-Security-Policy")).contains(expected);
+            assertThat(directives(response.header("Content-Security-Policy"))).isEqualTo(expected);
             assertThat(response.header("Referrer-Policy")).isEqualTo("no-referrer");
             assertThat(response.header("X-Content-Type-Options")).isEqualTo("nosniff");
         }
+    }
+
+    private static java.util.Map<String, java.util.Set<String>> directives(String policy) {
+        var map = new java.util.LinkedHashMap<String, java.util.Set<String>>();
+        for (var part : policy.split(";")) {
+            var tokens = part.trim().split("\\s+");
+            map.put(tokens[0], new java.util.LinkedHashSet<>(java.util.Arrays.asList(tokens).subList(1, tokens.length)));
+        }
+        return map;
     }
 
     @Test

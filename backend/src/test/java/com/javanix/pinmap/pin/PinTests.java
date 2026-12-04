@@ -8,7 +8,7 @@ import static com.javanix.pinmap.testkit.Trips.putPin;
 import static com.javanix.pinmap.testkit.Trips.spot;
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.javanix.pinmap.testkit.Api;
+import com.javanix.portal.testkit.Api;
 import com.javanix.pinmap.testkit.IntegrationTest;
 import com.javanix.pinmap.testkit.TestUsers;
 import java.util.List;

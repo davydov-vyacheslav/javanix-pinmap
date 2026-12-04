@@ -1,8 +1,8 @@
 package com.javanix.pinmap.settings.internal;
 
 import com.javanix.pinmap.api.model.UiLocale;
-import com.javanix.pinmap.common.InvalidRequestException;
-import com.javanix.pinmap.common.Violation;
+import com.javanix.portal.web.InvalidRequestException;
+import com.javanix.portal.web.Violation;
 import java.time.Clock;
 import java.time.ZoneId;
 import java.util.List;

@@ -41,6 +41,6 @@ describe('the settings screen', () => {
 
   it('draws the destructive action in the danger colour', () => {
     renderPage()
-    expect(screen.getByRole('button', { name: 'Delete account' }).className).toContain('text-danger')
+    expect(screen.getByRole('button', { name: 'Delete account' }).className).toContain('pw-btn--danger-outline')
   })
 })

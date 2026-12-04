@@ -3,7 +3,7 @@ package com.javanix.pinmap.project;
 import static com.javanix.pinmap.testkit.Trips.getProject;
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.javanix.pinmap.testkit.Api;
+import com.javanix.portal.testkit.Api;
 import com.javanix.pinmap.testkit.IntegrationTest;
 import com.javanix.pinmap.testkit.TestUsers;
 import java.util.UUID;

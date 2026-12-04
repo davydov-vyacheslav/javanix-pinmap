@@ -54,7 +54,8 @@ describe('the project menu', () => {
 
   it('breaks a long word in the title of the dialog instead of widening it', () => {
     renderWithClient(<ProjectMenu project={{ ...project, name: 'w'.repeat(80) }} onClose={() => {}} />)
-    expect(screen.getByRole('heading', { name: 'w'.repeat(80) }).className).toContain('overflow-wrap:anywhere')
+    // the title of a widgets Dialog: its stylesheet breaks long words (overflow-wrap: anywhere)
+    expect(screen.getByRole('heading', { name: 'w'.repeat(80) }).className).toContain('pw-dialog-title')
   })
 })
 

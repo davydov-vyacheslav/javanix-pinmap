@@ -2,11 +2,12 @@ package com.javanix.pinmap.pin;
 
 import com.javanix.pinmap.api.model.Pin;
 import com.javanix.pinmap.api.model.PinInput;
-import com.javanix.pinmap.common.InvalidRequestException;
+import com.javanix.portal.web.InvalidRequestException;
 import com.javanix.pinmap.common.Limits;
-import com.javanix.pinmap.common.NotFoundException;
-import com.javanix.pinmap.common.RuleViolationException;
-import com.javanix.pinmap.common.Violation;
+import com.javanix.portal.web.NotFoundException;
+import com.javanix.portal.web.RuleViolationException;
+import com.javanix.portal.web.ProblemCodes;
+import com.javanix.portal.web.Violation;
 import com.javanix.pinmap.pin.internal.ConnectionEntity;
 import com.javanix.pinmap.pin.internal.ConnectionRepository;
 import com.javanix.pinmap.pin.internal.PinCount;
@@ -75,7 +76,7 @@ public class PinService {
         if (existing == null) {
             // under the project lock, so the count is exact; repeating a create that succeeded never gets here
             if (pins.countByProjectId(projectId) >= limits.maxPins()) {
-                throw new RuleViolationException(HttpStatus.UNPROCESSABLE_ENTITY, Limits.LIMIT_REACHED);
+                throw new RuleViolationException(HttpStatus.UNPROCESSABLE_ENTITY, ProblemCodes.LIMIT_REACHED);
             }
             var created = pins.saveAndFlush(new PinEntity(pinId, projectId, name, place.getCountryCode(), place.getLat(),
                     place.getLon(), clock.instant()));

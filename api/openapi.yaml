@@ -85,7 +85,7 @@ paths:
       - portal
       operationId: getPortal
       summary: Get the portal runtime configuration
-      description: The public URL of the portal's `apps.json` for the app switcher, from the deployment setting `pinmap.portal.apps-url`. `appsUrl`
+      description: The public URL of the portal's `apps.json` for the app switcher, from the deployment setting `portal.apps-url`. `appsUrl`
         is null when the deployment has no switcher.
       responses:
         '200':

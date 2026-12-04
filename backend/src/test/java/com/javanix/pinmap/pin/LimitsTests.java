@@ -10,9 +10,9 @@ import static com.javanix.pinmap.testkit.Trips.putConnection;
 import static com.javanix.pinmap.testkit.Trips.putPin;
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.javanix.pinmap.testkit.Api;
+import com.javanix.portal.testkit.Api;
 import com.javanix.pinmap.testkit.IntegrationTest;
-import com.javanix.pinmap.testkit.Parallel;
+import com.javanix.portal.testkit.Parallel;
 import com.javanix.pinmap.testkit.TestUsers;
 import java.util.ArrayList;
 import java.util.UUID;
@@ -24,7 +24,7 @@ import org.springframework.test.context.TestPropertySource;
 /** The limits, with small ones so that the tests stay fast (a context of its own): 3 projects, 4 pins, 2 connections, 2000 bytes. */
 @IntegrationTest
 @TestPropertySource(properties = {"pinmap.limits.max-projects=3", "pinmap.limits.max-pins=4",
-        "pinmap.limits.max-connections=2", "pinmap.limits.max-body-bytes=2000"})
+        "pinmap.limits.max-connections=2", "portal.limits.max-body-bytes=2000"})
 class LimitsTests {
 
     @Autowired Api api;

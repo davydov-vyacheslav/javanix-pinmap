@@ -16,48 +16,33 @@ spring:
     enabled: true
     baseline-on-migrate: false
   session:
-    # tables come from V001
     jdbc:
+      # tables come from V001
       initialize-schema: never
-    timeout: 30d
-  web:
-    resources:
-      add-mappings: false
-  main:
-    banner-mode: off
-  mvc:
-    problemdetails:
-      enabled: true
+
+# The platform defaults come from javanix-common-web (probes and Prometheus on the management port, graceful shutdown,
+# forwarded headers, problem details, 30-day session, no banner); the OIDC login, the session cookie and the security
+# headers from javanix-common-identity. What differs here:
+portal:
+  security:
+    # readable without a session: the server version, the city data the map needs, a shared project by its token
+    public-get: /api/v1/info, /api/v1/geo/**, /api/v1/shared/*
+    # MapLibre: its worker and the images it makes are blobs
+    csp:
+      img-src: "blob:"
+      worker-src: "'self', blob:"
+      child-src: "'self', blob:"
+# portal.auth.idp.{issuer,internal-url,client-id,client-secret} are set by the operator (PORTAL_AUTH_IDP_*, the secret also as a
+# configtree file); a blank required one fails startup. portal.apps-url (PORTAL_APPS_URL) is the portal apps.json for the app
+# switcher; absent = no switcher.
 
 pinmap:
   # every new account gets a sample trip (PINMAP_SAMPLE_DATA_ENABLED=false switches it off); read at run time
   sample-data:
     enabled: ${PINMAP_SAMPLE_DATA_ENABLED:true}
-  portal:
-    # public URL of the portal apps.json for the app switcher (PINMAP_PORTAL_APPS_URL); empty = no switcher
-    apps-url: ${PINMAP_PORTAL_APPS_URL:}
 
-# pinmap.auth.idp.{issuer,internal-url,client-id,client-secret} are set by the operator (PINMAP_AUTH_IDP_*, the secret
-# also as a configtree file); a blank required one fails startup
 server:
-  shutdown: graceful
-  # behind a proxy: lets the session cookie get Secure from X-Forwarded-Proto, plain http on localhost
-  forward-headers-strategy: framework
   tomcat:
     threads:
       max: 20
       min-spare: 2
-
-management:
-  endpoints:
-    web:
-      exposure:
-        include: health,prometheus
-  endpoint:
-    health:
-      probes:
-        enabled: true
-  metrics:
-    tags:
-      application: ${spring.application.name}
-      version: ${build.version:unknown}

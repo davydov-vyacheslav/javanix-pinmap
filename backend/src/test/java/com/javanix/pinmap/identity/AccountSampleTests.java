@@ -3,8 +3,8 @@ package com.javanix.pinmap.identity;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.javanix.pinmap.identity.internal.AccountService;
-import com.javanix.pinmap.identity.internal.ExternalProfile;
-import com.javanix.pinmap.testkit.Api;
+import com.javanix.portal.identity.ExternalProfile;
+import com.javanix.portal.testkit.Api;
 import com.javanix.pinmap.testkit.IntegrationTest;
 import com.javanix.pinmap.testkit.TestUsers;
 import java.util.List;

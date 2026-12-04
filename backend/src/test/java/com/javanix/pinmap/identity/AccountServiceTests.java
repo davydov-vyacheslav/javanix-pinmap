@@ -4,8 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.javanix.pinmap.identity.internal.AccountService;
-import com.javanix.pinmap.identity.internal.ExternalProfile;
-import com.javanix.pinmap.identity.internal.exception.AccountDisabledException;
+import com.javanix.portal.identity.ExternalProfile;
+import com.javanix.portal.identity.AccountDisabledException;
 import com.javanix.pinmap.identity.internal.persistence.CredentialRepository;
 import com.javanix.pinmap.settings.internal.UserSettingsRepository;
 import com.javanix.pinmap.testkit.IntegrationTest;

@@ -30,7 +30,7 @@ Backend modules (`com.javanix.pinmap`): `identity`, `settings`, `geo`, `project`
 ```
 cd backend && ./gradlew test                # needs Docker (Testcontainers); `check` adds the scale test
 cd frontend && npm ci && npm test -- --run   # npm ci needs a GitHub Packages token, see CONTRIBUTING.md
-deploy/ci/chart-static.sh                    # chart lint, render, kubeconform and its own checks
+../infrastructure/scripts/ci/chart-static.sh deploy/chart deploy/chart/ci/values-ci.yaml deploy/ci/chart-checks.sh 'StatefulSet|Secret'   # chart lint, render, kubeconform, its own checks
 ```
 
 The app image is built with `docker build -f deploy/Dockerfile --secret id=npm_token,env=NODE_AUTH_TOKEN .` and installed with the chart (`deploy/chart/README.md`: install, the ops Jobs for tiles and GeoNames, rerun, uninstall, rollback). Locally it runs on the portal's k3d cluster, which provides the identity provider and PostgreSQL. There is no Docker Compose setup.
@@ -40,7 +40,7 @@ The app image is built with `docker build -f deploy/Dockerfile --secret id=npm_t
 See [docs/architecture/decisions/](docs/architecture/decisions/README.md). Highlights:
 
 - One modular monolith, one database on the portal's PostgreSQL (ADR-0010).
-- Identity through the portal IdP, server-side session (ADR-0011).
+- Identity through the portal IdP, server-side session (ADR-0011); the login, security headers and problem handling come from the portal's shared libraries (`javanix-common-*`, static Maven repository on GitHub Pages).
 - Deployment on the portal: Helm chart, tiles, glyphs and sprites from a small nginx with a PVC, tiles and GeoNames loaded by chart Jobs (ADR-0012, ADR-0003).
 - Pins and connections form a graph, not a tree (ADR-0005).
 - Maps come from self-hosted PMTiles (derived from OpenStreetMap) and GeoNames; no external service at runtime.

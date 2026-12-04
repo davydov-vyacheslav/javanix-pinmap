@@ -6,7 +6,7 @@ import com.javanix.pinmap.api.model.Project;
 import com.javanix.pinmap.api.model.ProjectWithPins;
 import com.javanix.pinmap.api.model.Role;
 import com.javanix.pinmap.api.model.ShareLink;
-import com.javanix.pinmap.common.ApiMapping;
+import com.javanix.portal.web.ApiMapping;
 import com.javanix.pinmap.common.ConflictRetry;
 import com.javanix.pinmap.identity.CurrentUserProvider;
 import com.javanix.pinmap.pin.PinService;

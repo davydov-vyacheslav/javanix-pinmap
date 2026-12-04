@@ -2,7 +2,7 @@ package com.javanix.pinmap;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.javanix.pinmap.testkit.Api;
+import com.javanix.portal.testkit.Api;
 import com.javanix.pinmap.testkit.IntegrationTest;
 import com.javanix.pinmap.testkit.TestUsers;
 import org.junit.jupiter.api.Test;

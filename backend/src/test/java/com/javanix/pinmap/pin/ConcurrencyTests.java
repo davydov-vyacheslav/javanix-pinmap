@@ -9,9 +9,9 @@ import static com.javanix.pinmap.testkit.Trips.putConnection;
 import static com.javanix.pinmap.testkit.Trips.putPin;
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.javanix.pinmap.testkit.Api;
+import com.javanix.portal.testkit.Api;
 import com.javanix.pinmap.testkit.IntegrationTest;
-import com.javanix.pinmap.testkit.Parallel;
+import com.javanix.portal.testkit.Parallel;
 import com.javanix.pinmap.testkit.TestUsers;
 import java.util.ArrayList;
 import java.util.List;

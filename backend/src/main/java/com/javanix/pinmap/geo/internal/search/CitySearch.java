@@ -1,7 +1,7 @@
 package com.javanix.pinmap.geo.internal.search;
 
-import com.javanix.pinmap.common.InvalidRequestException;
-import com.javanix.pinmap.common.Violation;
+import com.javanix.portal.web.InvalidRequestException;
+import com.javanix.portal.web.Violation;
 import com.javanix.pinmap.geo.internal.CityEntity;
 import java.util.List;
 import java.util.Locale;

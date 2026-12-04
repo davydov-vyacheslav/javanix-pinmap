@@ -4,7 +4,7 @@ import com.javanix.pinmap.api.model.Connection;
 import com.javanix.pinmap.api.model.Pin;
 import com.javanix.pinmap.api.model.Place;
 import com.javanix.pinmap.api.model.TransportMode;
-import com.javanix.pinmap.common.ApiMapping;
+import com.javanix.portal.web.ApiMapping;
 
 public final class PinMapping {
 

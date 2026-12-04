@@ -478,6 +478,42 @@ const scenarios = {
     await sea.context().close()
   },
 
+  async confirmDialogs() {
+    // the widgets AccountDataSection has no outer margin: the settings sections must still be spaced alike
+    const page = await open('/settings')
+    await page.getByRole('button', { name: 'Delete account' }).waitFor()
+    await page.getByRole('heading', { name: 'About' }).waitFor()
+    const gap = await page.evaluate(() => {
+      const del = [...document.querySelectorAll('button')].find((b) => b.textContent?.trim() === 'Delete account')
+      const about = [...document.querySelectorAll('h2')].find((h) => h.textContent?.trim() === 'About')
+      return about.getBoundingClientRect().top - del.getBoundingClientRect().bottom
+    })
+    record('the account data block is spaced from the next section', gap >= 30, `${Math.round(gap)}px`)
+    await page.context().close()
+    for (const [label, size, scheme] of [
+      ['p360', PHONE, 'light'],
+      ['p360-dark', PHONE, 'dark'],
+    ]) {
+      const phone = await open('/settings', { size, touch: true, scheme })
+      await phone.getByRole('button', { name: 'Delete account' }).click()
+      await phone.getByRole('dialog').waitFor()
+      const box = await phone.getByRole('dialog').boundingBox()
+      record(
+        `${label}: the confirmation is a bottom sheet inside the screen`,
+        !!box && box.x >= 0 && box.x + box.width <= size.width + 1 && box.y + box.height >= size.height - 2,
+        JSON.stringify(box),
+      )
+      await shot(phone, `confirm-account-${label}`)
+      await phone.context().close()
+    }
+    const proj = await open(`/p/${IDS.orange}`, { size: PHONE, touch: true })
+    await proj.getByRole('button', { name: 'Project menu' }).click()
+    await proj.getByRole('button', { name: 'Delete project' }).click()
+    await proj.getByRole('dialog').waitFor()
+    await shot(proj, 'confirm-project-p360')
+    await proj.context().close()
+  },
+
   async danger() {
     const rgb = (el) => getComputedStyle(el).color
     const page = await open('/settings')
@@ -498,6 +534,7 @@ const scenarios = {
       (await dialog.getByRole('button', { name: 'Delete account' }).count()) === 1 &&
         /export it first/.test(await dialog.innerText()),
     )
+    await shot(page, 'confirm-account-desktop')
     await page.keyboard.press('Escape')
     record(
       'Escape closes the confirmation and focus goes back',

@@ -1,6 +1,6 @@
 package com.javanix.pinmap.identity.internal.persistence;
 
-import com.javanix.pinmap.identity.internal.ExternalProfile;
+import com.javanix.portal.identity.ExternalProfile;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;

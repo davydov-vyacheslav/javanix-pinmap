@@ -1,6 +1,6 @@
 package com.javanix.pinmap.sharing.internal;
 
-import com.javanix.pinmap.common.NotFoundException;
+import com.javanix.portal.web.NotFoundException;
 import com.javanix.pinmap.project.ProjectService;
 import com.javanix.pinmap.project.ProjectView;
 import java.security.SecureRandom;

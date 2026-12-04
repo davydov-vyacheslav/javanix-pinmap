@@ -2,7 +2,7 @@ package com.javanix.pinmap.identity.internal.web;
 
 import com.javanix.pinmap.api.PortalApi;
 import com.javanix.pinmap.api.model.Portal;
-import com.javanix.pinmap.identity.security.PortalProperties;
+import com.javanix.portal.identity.PortalProperties;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.RestController;
 

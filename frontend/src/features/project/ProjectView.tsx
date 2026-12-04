@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from 'react'
 import { errorKey } from '../../api/problems'
-import { ConfirmDialog } from '../../components/ConfirmDialog'
+import { ConfirmDialog } from '@davydov-vyacheslav/widgets'
 import { primaryClass } from '../../components/Section'
 import { useT } from '../../i18n'
 import { MapView } from '../map/MapView'

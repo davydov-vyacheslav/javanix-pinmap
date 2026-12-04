@@ -3,8 +3,9 @@ package com.javanix.pinmap.pin.internal;
 import com.javanix.pinmap.api.model.Connection;
 import com.javanix.pinmap.api.model.ConnectionInput;
 import com.javanix.pinmap.common.Limits;
-import com.javanix.pinmap.common.NotFoundException;
-import com.javanix.pinmap.common.RuleViolationException;
+import com.javanix.portal.web.NotFoundException;
+import com.javanix.portal.web.RuleViolationException;
+import com.javanix.portal.web.ProblemCodes;
 import com.javanix.pinmap.project.ProjectService;
 import java.time.Clock;
 import java.util.List;
@@ -79,7 +80,7 @@ public class ConnectionService {
             throw new RuleViolationException(HttpStatus.CONFLICT, "connection_exists");
         }
         if (connections.countByProjectId(projectId) >= limits.maxConnections()) {
-            throw new RuleViolationException(HttpStatus.UNPROCESSABLE_ENTITY, Limits.LIMIT_REACHED);
+            throw new RuleViolationException(HttpStatus.UNPROCESSABLE_ENTITY, ProblemCodes.LIMIT_REACHED);
         }
         var created = connections.saveAndFlush(
                 new ConnectionEntity(connectionId, projectId, one, other, transport, clock.instant()));

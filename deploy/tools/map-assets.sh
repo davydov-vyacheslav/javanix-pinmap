@@ -52,7 +52,10 @@ cp -R "$work/src/sprites/v4" "$new/sprites/"
 
 # check before swapping
 [ -f "$new/fonts/Noto Sans Regular/0-255.pbf" ] || { echo "glyph file missing in $ref" >&2; exit 1; }
-[ -f "$new/sprites/v4/light.json" ] && [ -f "$new/sprites/v4/light.png" ] || { echo "sprite files missing in $ref" >&2; exit 1; }
+if [ ! -f "$new/sprites/v4/light.json" ] || [ ! -f "$new/sprites/v4/light.png" ]; then
+  echo "sprite files missing in $ref" >&2
+  exit 1
+fi
 echo "$stamp" > "$new/.stamp"
 
 rm -rf "$old"
