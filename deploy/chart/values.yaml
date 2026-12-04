@@ -1,0 +1,195 @@
+# Contract: docs/infra-contract.md. Cluster specifics (class, issuer) are values, never templates.
+# Keys read by portal-lib: image, replicaCount, containerPort, strategy, extraPorts, probes, resources, ingress,
+# service, networkPolicy.
+
+image:
+  repository: ghcr.io/davydov-vyacheslav/pinmap
+  # empty = Chart.appVersion
+  tag: ""
+  pullPolicy: IfNotPresent
+
+# the schema allows at most 1: small node and the Recreate decision
+replicaCount: 1
+
+containerPort: 8080
+
+# one replica on a small node: the old pod stops before the new one starts
+strategy:
+  type: Recreate
+
+# Actuator (health probe groups, prometheus) lives on its own port, container-only: no Service port, never behind
+# the ingress. The env MANAGEMENT_SERVER_PORT is taken from the extraPorts entry named "management".
+extraPorts:
+  - name: management
+    port: 8081
+    internal: true
+
+probes:
+  port: management
+  path: /actuator/health/readiness
+  startup:
+    path: /actuator/health/readiness
+  readiness:
+    path: /actuator/health/readiness
+  liveness:
+    path: /actuator/health/liveness
+
+# Request and limit started from service-skills. Measured for pin-map on the local k3d on 2026-12-04 after light use: image
+# 139 MB, RSS 259 MB (anon 229 MB), working set 239 Mi. The owner accepted these numbers and the 352Mi limit and asked for no
+# further optimisation (decision 2026-12-04); re-read them on the real node after the first deploy (docs/TODO.md).
+resources:
+  requests:
+    memory: 288Mi
+    cpu: 100m
+  limits:
+    memory: 352Mi
+
+# Empty: the image's JAVA_TOOL_OPTIONS (defined once in deploy/Dockerfile) stays in force. When set it REPLACES that
+# env var as a whole, so it must restate every flag: an operator escape hatch that avoids a rebuild.
+javaOpts: ""
+
+database:
+  host: postgres-rw.persistence.svc.cluster.local
+  port: 5432
+  name: pinmap
+  poolSize: 4
+  # keys: username, password
+  existingSecret: pinmap-db
+
+auth:
+  idp:
+    # public issuer, as in the ID token; no trailing slash
+    issuer: ""
+    # base for server-side calls when the public URL is not reachable from the pod; empty = issuer
+    internalUrl: ""
+    clientId: pinmap
+    # key: client-secret
+    existingSecret: pinmap-oidc
+
+portal:
+  # public URL of the portal apps.json; empty = no app switcher
+  appsUrl: ""
+
+ingress:
+  enabled: true
+  # empty = the cluster default class
+  className: ""
+  host: ""
+  annotations: {}
+  tls:
+    enabled: false
+    secretName: pinmap-tls
+    # name of a ClusterIssuer; adds the cert-manager annotation
+    clusterIssuer: ""
+
+networkPolicy:
+  enabled: true
+  # namespace of the ingress controller allowed to reach the app and the tiles nginx
+  ingressControllerNamespaceLabels:
+    kubernetes.io/metadata.name: kube-system
+  # namespace of the monitoring stack allowed to reach the management port; empty = nobody
+  monitoringNamespaceLabels: {}
+
+# The tiles nginx serves the map data from a PVC (read-only) at path /tiles of the app's Ingress host:
+# /tiles/world.pmtiles, /tiles/map/fonts/... (glyphs) and /tiles/map/sprites/v4/... (sprites). None of it is in the
+# frontend or in the application image. Java is not in the data path. The PVC is filled by the tiles Job below (ADR-0012).
+tiles:
+  enabled: true
+  image:
+    repository: nginxinc/nginx-unprivileged
+    # pinned by digest (the tag is the human-readable part; Dependabot, ecosystem docker, proposes updates); the local k3d
+    # values use the plain tag, because an image imported with `k3d image import` has no registry digest to match
+    tag: 1.28-alpine@sha256:7377697a821c131a924a7105fafbe7414db4e9fcc77a6f08f776f33f141ec3f8
+    pullPolicy: IfNotPresent
+  persistence:
+    # the archive of zoom 0..8 for the world is about 560 MB; the old file is kept until the new one is verified
+    size: 2Gi
+    # empty = the cluster default class
+    storageClass: ""
+  resources:
+    requests:
+      memory: 16Mi
+      cpu: 10m
+    limits:
+      memory: 64Mi
+  # The tiles Job (tools image, load-map.sh) loads the archive (tiles.sh) and then the glyphs and sprites (map-assets.sh)
+  # onto the PVC. It is an ordinary Job, not a Helm hook (a hook that fails or runs long would leave the release `failed`):
+  # it runs once at install, and later on demand with `helm upgrade --reuse-values --set tiles.load.enabled=true`
+  # (a new Job named <release>-tiles-load-<revision>-<suffix> each time; see README.md for the commands). Re-running with
+  # the same settings changes nothing; the old files are kept until the new ones are verified.
+  # Network access of the Job (egress): build-metadata.protomaps.dev and build.protomaps.com (the archive),
+  # codeload.github.com (glyphs and sprites). The kubelet pulls the tools image from ghcr.io and the nginx image from Docker Hub.
+  load:
+    # run once when the chart is installed (not on upgrades)
+    onInstall: true
+    # run on demand (an upgrade with this flag)
+    enabled: false
+    # commit of github.com/protomaps/basemaps-assets for the glyphs and sprites (the repository has no tags); a branch name
+    # such as main loads whatever it is that day. The files the script copies were checked in this commit.
+    assetsRef: 028c18f713baecad011301ff7a69acc39bcc2ae7
+    # Kubernetes retries a failed pod this many times; the script itself retries every download first (tools.network)
+    backoffLimit: 2
+    # the whole Job is stopped after this many seconds (3 extract tries of up to 55 minutes each would not fit: tune with the network)
+    activeDeadlineSeconds: 7200
+    maxZoom: 8
+    # min_lon,min_lat,max_lon,max_lat; empty = the whole world
+    bbox: ""
+    # a build date such as 20261113, or latest
+    build: latest
+    force: false
+    resources:
+      requests:
+        memory: 128Mi
+        cpu: 100m
+      limits:
+        memory: 512Mi
+
+# GeoNames into the table cities: an ordinary Job (not a Helm hook) at install and on demand, and a CronJob that syncs on a
+# schedule. All run geonames.sh; an unchanged dataset changes nothing. The script waits, up to waitSeconds, for the tables that
+# the application creates with its migration, so the Job may start before the application is ready.
+# Network access (egress): download.geonames.org. The database is reached through the namespace label portal.dev/db-access=true.
+geonames:
+  enabled: true
+  load:
+    # run once when the chart is installed (not on upgrades)
+    onInstall: true
+    # run on demand (an upgrade with this flag), for example after a first install whose Job failed
+    enabled: false
+  backoffLimit: 3
+  # the whole Job is stopped after this many seconds (waitSeconds plus the downloads and the load)
+  activeDeadlineSeconds: 3600
+  # seconds one attempt to connect to the database may take (PGCONNECT_TIMEOUT)
+  connectTimeoutSeconds: 10
+  # smallest city to load (GeoNames files exist for 500, 1000, 5000, 15000)
+  minPopulation: 1000
+  force: false
+  # seconds the script waits for the tables to exist (the application creates them at startup)
+  waitSeconds: 900
+  # weekly, Sunday 03:00 (cluster time zone); empty disables the CronJob
+  schedule: "0 3 * * 0"
+  resources:
+    requests:
+      memory: 64Mi
+      cpu: 50m
+    limits:
+      memory: 256Mi
+
+# finished Jobs of this chart (also failed ones: read their logs before this time is over) are removed by Kubernetes after
+# this many seconds; Helm does not manage them (resource-policy keep)
+jobs:
+  ttlSecondsAfterFinished: 259200
+
+# the ops image of deploy/tools, built and published by CI with the same version as the app
+tools:
+  image:
+    repository: ghcr.io/davydov-vyacheslav/pinmap-tools
+    # empty = Chart.appVersion
+    tag: ""
+    pullPolicy: IfNotPresent
+  # every download of the scripts (net.sh): tries, pause before the second try (doubled each time, at most 120 s), seconds to
+  # connect and seconds for one whole download. A lookup that fails for a moment is retried and does not fail the Job.
+  network:
+    retries: 5
+    retryDelaySeconds: 10
+    connectTimeoutSeconds: 15
+    maxTimeSeconds: 900

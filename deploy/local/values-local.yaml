@@ -1,0 +1,49 @@
+# Local k3d install of the chart (infrastructure/local/up.sh creates the cluster, namespace pinmap and the Secrets).
+#   docker build -f deploy/Dockerfile -t localhost:5001/pinmap:dev --secret id=npm_token,env=NODE_AUTH_TOKEN .  &&  docker push localhost:5001/pinmap:dev
+#   docker build -t localhost:5001/pinmap-tools:dev deploy/tools  &&  docker push localhost:5001/pinmap-tools:dev
+#   helm upgrade --install pinmap deploy/chart -n pinmap -f deploy/local/values-local.yaml --wait --timeout 30m
+#   # The install starts the tiles Job once (the PMTiles archive of the whole world, about 560 MB, then glyphs and sprites onto
+#   # the tiles PVC) and the GeoNames Job once. They are ordinary Jobs: the release does not wait for them and a failed download
+#   # never fails it (kubectl -n pinmap get jobs; kubectl -n pinmap logs job/<name>). For a smaller and faster local load add
+#   #   --set tiles.load.bbox=-10,35,5,45        (min_lon,min_lat,max_lon,max_lat; this one is the Iberian peninsula)
+#   # To load again later (see deploy/chart/README.md):
+#   helm upgrade pinmap deploy/chart -n pinmap -f deploy/local/values-local.yaml --reuse-values --set tiles.load.enabled=true
+# Browser: http://pinmap.localhost:9000 (Traefik on the k3d load balancer).
+image:
+  # pods pull from the in-cluster name of the registry that localhost:5001 pushes to
+  repository: portal-registry:5000/pinmap
+  tag: dev
+  pullPolicy: Always
+
+tools:
+  image:
+    repository: portal-registry:5000/pinmap-tools
+    tag: dev
+    pullPolicy: Always
+
+auth:
+  idp:
+    # as in the ID token, and as the browser reaches the IdP
+    issuer: http://localhost:9000
+    # the pod cannot reach localhost:9000; its namespace carries portal.dev/idp-client=true
+    internalUrl: http://auth-server.idp.svc.cluster.local
+
+portal:
+  # the local apps.json (infrastructure/envs/local/apps-json.yaml)
+  appsUrl: http://apps.localhost:9000/apps.json
+
+ingress:
+  host: pinmap.localhost
+
+tiles:
+  # the plain tag, without the digest of the chart's default: an image imported with `k3d image import` has no registry
+  # digest to match (and the node may not reach Docker Hub)
+  image:
+    tag: 1.28-alpine
+  persistence:
+    size: 2Gi
+
+networkPolicy:
+  # the monitoring namespace (Alloy) scrapes the management port 8081
+  monitoringNamespaceLabels:
+    kubernetes.io/metadata.name: monitoring

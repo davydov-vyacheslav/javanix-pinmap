@@ -1,0 +1,63 @@
+spring:
+  config:
+    # build.version for the metric tag (Gradle buildInfo); absent when run from an IDE without the build
+    import: optional:classpath:META-INF/build-info.properties
+  application:
+    name: pinmap
+  datasource:
+    hikari:
+      maximum-pool-size: 4
+      minimum-idle: 1
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+  flyway:
+    enabled: true
+    baseline-on-migrate: false
+  session:
+    # tables come from V001
+    jdbc:
+      initialize-schema: never
+    timeout: 30d
+  web:
+    resources:
+      add-mappings: false
+  main:
+    banner-mode: off
+  mvc:
+    problemdetails:
+      enabled: true
+
+pinmap:
+  # every new account gets a sample trip (PINMAP_SAMPLE_DATA_ENABLED=false switches it off); read at run time
+  sample-data:
+    enabled: ${PINMAP_SAMPLE_DATA_ENABLED:true}
+  portal:
+    # public URL of the portal apps.json for the app switcher (PINMAP_PORTAL_APPS_URL); empty = no switcher
+    apps-url: ${PINMAP_PORTAL_APPS_URL:}
+
+# pinmap.auth.idp.{issuer,internal-url,client-id,client-secret} are set by the operator (PINMAP_AUTH_IDP_*, the secret
+# also as a configtree file); a blank required one fails startup
+server:
+  shutdown: graceful
+  # behind a proxy: lets the session cookie get Secure from X-Forwarded-Proto, plain http on localhost
+  forward-headers-strategy: framework
+  tomcat:
+    threads:
+      max: 20
+      min-spare: 2
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+  metrics:
+    tags:
+      application: ${spring.application.name}
+      version: ${build.version:unknown}

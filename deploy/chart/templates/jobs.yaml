@@ -1,0 +1,113 @@
+{{- /*
+  Ops Jobs (design.md section 8), tools image, credentials from the mounted Secret files.
+
+  None of them is a Helm hook. A hook is waited for by `helm install` and `helm upgrade` (5 minutes by default), and a hook
+  that fails or runs long leaves the release `failed` (the first local install did exactly that when a DNS lookup failed for
+  a moment). These are ordinary Jobs: Helm creates them and goes on; a slow or failed download is visible in the Job and
+  never fails the release (unless `--wait-for-jobs` is given, which this chart does not recommend).
+  Every Job gets a name that is unique per render (release revision plus a random suffix) and the annotation
+  helm.sh/resource-policy: keep, so that
+  - a later upgrade never deletes or changes a Job that is still running (a Job's spec cannot be changed in place), and
+  - an uninstall and a new install can never collide with a Job left from the earlier release;
+  Kubernetes removes the finished ones after jobs.ttlSecondsAfterFinished (failed ones too, so keep the logs you need).
+
+  - tiles load (the PMTiles archive, glyphs and sprites onto the tiles PVC, load-map.sh): once at install
+    (tiles.load.onInstall) and on demand (tiles.load.enabled);
+  - GeoNames: once at install (geonames.load.onInstall), on demand (geonames.load.enabled) and weekly by the CronJob.
+    The script waits (bounded) for the tables, which the application creates with its migration.
+  A first install whose Job failed is repaired by running it again, see deploy/chart/README.md.
+*/ -}}
+{{- /* a Job name unique per render: dict "context" <root .> "base" <string> */ -}}
+{{- define "pinmap.jobName" -}}
+{{ .base }}-{{ int .context.Release.Revision }}-{{ randAlphaNum 5 | lower }}
+{{- end }}
+
+{{- /* the tiles load Job: dict "context" <root .> */ -}}
+{{- define "pinmap.tilesLoadJob" -}}
+{{- $ctx := .context }}
+{{- $load := $ctx.Values.tiles.load }}
+{{- $env := printf "- {name: TILES_DIR, value: /data/tiles}\n- {name: MAP_ASSETS_DIR, value: /data/tiles/map}\n- {name: ASSETS_REF, value: %s}\n- {name: TILES_MAXZOOM, value: %s}\n- {name: TILES_BBOX, value: %s}\n- {name: TILES_BUILD, value: %s}\n- {name: TILES_FORCE, value: %s}"
+      ($load.assetsRef | quote) ($load.maxZoom | toString | quote) ($load.bbox | quote) ($load.build | quote) ((ternary "1" "0" ($load.force | default false)) | quote) }}
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ include "pinmap.jobName" (dict "context" $ctx "base" (printf "%s-load" (include "pinmap.tilesName" $ctx))) }}
+  labels:
+    {{- include "pinmap.partLabels" (dict "context" $ctx "part" "tiles-load") | nindent 4 }}
+  annotations:
+    helm.sh/resource-policy: keep
+spec:
+  backoffLimit: {{ $load.backoffLimit }}
+  activeDeadlineSeconds: {{ $load.activeDeadlineSeconds }}
+  ttlSecondsAfterFinished: {{ $ctx.Values.jobs.ttlSecondsAfterFinished }}
+  template:
+    {{- include "pinmap.toolsPod" (dict "context" $ctx "part" "tiles-load" "script" "/opt/tools/load-map.sh" "env" $env "resources" $load.resources
+          "mounts" "- name: tiles\n  mountPath: /data/tiles"
+          "volumes" (printf "- name: tiles\n  persistentVolumeClaim:\n    claimName: %s" (include "pinmap.tilesName" $ctx))) | nindent 4 }}
+{{- end }}
+
+{{- /* the environment of the GeoNames script: dict "context" <root .> */ -}}
+{{- define "pinmap.geonamesEnv" -}}
+{{- $ctx := .context }}
+{{- $gn := $ctx.Values.geonames }}
+{{- printf "- {name: PGHOST, value: %s}\n- {name: PGPORT, value: %s}\n- {name: PGDATABASE, value: %s}\n- {name: DB_LOGIN_DIR, value: /secrets/db}\n- {name: PGCONNECT_TIMEOUT, value: %s}\n- {name: GEONAMES_MIN_POPULATION, value: %s}\n- {name: GEONAMES_FORCE, value: %s}\n- {name: GEONAMES_WAIT_SECONDS, value: %s}"
+      ($ctx.Values.database.host | quote) ($ctx.Values.database.port | toString | quote) ($ctx.Values.database.name | quote)
+      ($gn.connectTimeoutSeconds | toString | quote) ($gn.minPopulation | toString | quote)
+      ((ternary "1" "0" ($gn.force | default false)) | quote) ($gn.waitSeconds | toString | quote) }}
+{{- end }}
+
+{{- /* the pod template of the GeoNames Job and CronJob: dict "context" <root .> */ -}}
+{{- define "pinmap.geonamesPod" -}}
+{{- include "pinmap.toolsPod" (dict "context" .context "part" "geonames" "script" "/opt/tools/geonames.sh"
+      "env" (include "pinmap.geonamesEnv" .) "resources" .context.Values.geonames.resources
+      "mounts" "- name: db\n  mountPath: /secrets/db\n  readOnly: true" "volumes" (include "pinmap.dbSecretVolume" .context)) }}
+{{- end }}
+
+{{- if .Values.tiles.enabled }}
+{{- if or (and .Values.tiles.load.onInstall .Release.IsInstall) .Values.tiles.load.enabled }}
+{{ include "pinmap.tilesLoadJob" (dict "context" .) }}
+---
+{{- end }}
+{{- end }}
+{{- if .Values.geonames.enabled }}
+{{- $gn := .Values.geonames }}
+{{- if or (and $gn.load.onInstall .Release.IsInstall) $gn.load.enabled }}
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ include "pinmap.jobName" (dict "context" . "base" (printf "%s-geonames" (include "portal-lib.name" .))) }}
+  labels:
+    {{- include "pinmap.partLabels" (dict "context" . "part" "geonames") | nindent 4 }}
+  annotations:
+    helm.sh/resource-policy: keep
+spec:
+  backoffLimit: {{ $gn.backoffLimit }}
+  activeDeadlineSeconds: {{ $gn.activeDeadlineSeconds }}
+  ttlSecondsAfterFinished: {{ .Values.jobs.ttlSecondsAfterFinished }}
+  template:
+    {{- include "pinmap.geonamesPod" (dict "context" .) | nindent 4 }}
+---
+{{- end }}
+{{- if $gn.schedule }}
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: {{ include "portal-lib.name" . }}-geonames
+  labels:
+    {{- include "pinmap.partLabels" (dict "context" . "part" "geonames") | nindent 4 }}
+spec:
+  schedule: {{ $gn.schedule | quote }}
+  concurrencyPolicy: Forbid
+  # a run missed by more than an hour (the cluster was down) is skipped, not started late
+  startingDeadlineSeconds: 3600
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 1
+  jobTemplate:
+    spec:
+      backoffLimit: {{ $gn.backoffLimit }}
+      activeDeadlineSeconds: {{ $gn.activeDeadlineSeconds }}
+      ttlSecondsAfterFinished: {{ .Values.jobs.ttlSecondsAfterFinished }}
+      template:
+        {{- include "pinmap.geonamesPod" (dict "context" .) | nindent 8 }}
+{{- end }}
+{{- end }}

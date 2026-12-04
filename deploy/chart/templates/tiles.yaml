@@ -1,0 +1,173 @@
+{{- if .Values.tiles.enabled }}
+{{- $name := include "pinmap.tilesName" . }}
+{{- $port := 8080 }}
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "pinmap.partLabels" (dict "context" . "part" "tiles") | nindent 4 }}
+  annotations:
+    # the data is an expensive download: it survives helm uninstall
+    helm.sh/resource-policy: keep
+spec:
+  accessModes: [ReadWriteOnce]
+  {{- with .Values.tiles.persistence.storageClass }}
+  storageClassName: {{ . }}
+  {{- end }}
+  resources:
+    requests:
+      storage: {{ .Values.tiles.persistence.size }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "pinmap.partLabels" (dict "context" . "part" "tiles") | nindent 4 }}
+spec:
+  replicas: 1
+  # one ReadWriteOnce volume: the old pod stops before the new one starts
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      {{- include "pinmap.partSelector" (dict "context" . "part" "tiles") | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "pinmap.partLabels" (dict "context" . "part" "tiles") | nindent 8 }}
+      annotations:
+        checksum/config: {{ include (print $.Template.BasePath "/tiles-config.yaml") . | sha256sum }}
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 30
+      securityContext:
+        {{- include "pinmap.podSecurityContext" . | nindent 8 }}
+      containers:
+        - name: nginx
+          image: "{{ .Values.tiles.image.repository }}:{{ .Values.tiles.image.tag }}"
+          imagePullPolicy: {{ .Values.tiles.image.pullPolicy | default "IfNotPresent" }}
+          args: ["nginx", "-c", "/etc/nginx-conf/nginx.conf", "-g", "daemon off;"]
+          ports:
+            - name: http
+              containerPort: {{ $port }}
+          readinessProbe:
+            httpGet: {path: /healthz, port: http}
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: {path: /healthz, port: http}
+            periodSeconds: 20
+          lifecycle:
+            preStop:
+              sleep:
+                seconds: 5
+          {{- with .Values.tiles.resources }}
+          resources:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          securityContext:
+            {{- include "pinmap.containerSecurityContext" . | nindent 12 }}
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+            - name: conf
+              mountPath: /etc/nginx-conf
+              readOnly: true
+            - name: tiles
+              mountPath: /data/tiles
+              readOnly: true
+      volumes:
+        - name: tmp
+          emptyDir:
+            sizeLimit: 64Mi
+        - name: conf
+          configMap:
+            name: {{ $name }}
+        - name: tiles
+          persistentVolumeClaim:
+            claimName: {{ $name }}
+            readOnly: true
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "pinmap.partLabels" (dict "context" . "part" "tiles") | nindent 4 }}
+spec:
+  selector:
+    {{- include "pinmap.partSelector" (dict "context" . "part" "tiles") | nindent 4 }}
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+{{- if (.Values.networkPolicy).enabled }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "pinmap.partLabels" (dict "context" . "part" "tiles") | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "pinmap.partSelector" (dict "context" . "part" "tiles") | nindent 6 }}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              {{- toYaml (.Values.networkPolicy.ingressControllerNamespaceLabels | default (dict "kubernetes.io/metadata.name" "kube-system")) | nindent 14 }}
+      ports:
+        - port: {{ $port }}
+{{- end }}
+{{- if .Values.ingress.enabled }}
+---
+{{- /* portal-lib renders one Ingress with one backend; /tiles is a second Ingress on the same host (the longest path wins).
+  The certificate belongs to the main Ingress: cert-manager's ingress-shim creates a Certificate from an Ingress that has the
+  issuer annotation AND a tls block. This Ingress repeats the tls block (same host, same secret, so Traefik serves the same
+  certificate) but carries no cert-manager annotation, so a second Certificate for the same secret is never created.
+  Annotations from ingress.annotations are copied, except those of cert-manager. */}}
+{{- $ing := .Values.ingress }}
+{{- $tls := $ing.tls | default dict }}
+{{- $annotations := dict }}
+{{- range $key, $value := ($ing.annotations | default dict) }}
+{{- if not (hasPrefix "cert-manager.io/" $key) }}
+{{- $_ := set $annotations $key $value }}
+{{- end }}
+{{- end }}
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "pinmap.partLabels" (dict "context" . "part" "tiles") | nindent 4 }}
+  {{- with $annotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+  {{- with $ing.className }}
+  ingressClassName: {{ . }}
+  {{- end }}
+  {{- if $tls.enabled }}
+  tls:
+    - hosts:
+        - {{ required "ingress.host is required" $ing.host }}
+      secretName: {{ required "ingress.tls.secretName is required" $tls.secretName }}
+  {{- end }}
+  rules:
+    - host: {{ required "ingress.host is required" $ing.host }}
+      http:
+        paths:
+          - path: /tiles
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ $name }}
+                port:
+                  name: http
+{{- end }}
+{{- end }}

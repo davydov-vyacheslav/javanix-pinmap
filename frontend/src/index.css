@@ -1,0 +1,131 @@
+@import 'tailwindcss';
+
+:root {
+  --bg: #f2f2f7;
+  --surface: #ffffff;
+  --fg: #111114;
+  --muted: #5c5c66;
+  --line: #d4d4dc;
+  --accent: #0a5cd6;
+  --accent-fg: #ffffff;
+  --surface-2: #e9e9ee;
+  --accent-soft: #dde8f9;
+  --scrim: rgba(0, 0, 0, 0.4);
+  --danger: #c0201a;
+  --danger-fg: #ffffff;
+  color-scheme: light dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #000000;
+    --surface: #1c1c1e;
+    --fg: #f5f5f7;
+    --muted: #a1a1aa;
+    --line: #38383a;
+    --accent: #5aa9ff;
+    --accent-fg: #00162e;
+    --surface-2: #2c2c2e;
+    --accent-soft: #25303e;
+    --scrim: rgba(0, 0, 0, 0.6);
+    --danger: #ff6b61;
+    --danger-fg: #2a0000;
+  }
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-accent: var(--accent);
+  --color-accent-fg: var(--accent-fg);
+  --color-accent-soft: var(--accent-soft);
+  --color-danger: var(--danger);
+  --color-danger-fg: var(--danger-fg);
+  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+}
+
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-sans);
+  font-size: 16px;
+}
+
+/* Screens outside the widgets header (login, errors, the phone frame) pad the safe areas themselves. */
+@utility safe-pad {
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+
+/* The phone frame is the widgets' bare shell: let it follow the content, the screens size themselves. */
+.pw-shell.pw-shell--bare {
+  min-height: 0;
+}
+
+.maplibregl-map {
+  font-family: var(--font-sans);
+}
+
+/* The map controls are as large as every other control: 44 px, not the 29 px of the library. maplibre-gl.css is not in a CSS
+   layer, so these rules are written to win by position and specificity. */
+.maplibregl-ctrl-group button {
+  width: 44px;
+  height: 44px;
+}
+
+/* The credits are text that stays visible (ODbL) and wraps on a narrow screen; each link has a 44 px tall target without taking
+   more room: the extra reach is a transparent pseudo-element around the text. */
+.maplibregl-ctrl-bottom-left .maplibregl-ctrl-attrib {
+  max-width: calc(100vw - 20px);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.maplibregl-ctrl-attrib a {
+  position: relative;
+}
+
+.maplibregl-ctrl-attrib a::after {
+  content: '';
+  position: absolute;
+  inset: -14px -3px;
+}
+
+.place-popup {
+  color: #111114;
+}
+
+.place-popup h4 {
+  margin: 0 0 4px;
+  font-size: 13px;
+}
+
+.place-popup ul {
+  margin: 0 0 8px;
+  padding-left: 18px;
+}
+
+.place-popup p {
+  margin: 0 0 8px;
+  color: #5c5c66;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

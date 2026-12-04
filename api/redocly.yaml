@@ -1,0 +1,11 @@
+extends:
+  - recommended
+
+rules:
+  # the OIDC callback answers with a 302 only
+  operation-2xx-response: off
+  operation-4xx-response: off
+  # the licence of the project (AGPL-3.0-or-later) is declared by the repository's LICENSE and the package metadata, not by the API description
+  info-license: off
+  # documentation-only schemas stay (CityIndexEntry describes one NDJSON line of the city index export, which no operation references)
+  no-unused-components: off

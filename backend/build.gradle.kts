@@ -1,0 +1,138 @@
+plugins {
+    java
+    alias(libs.plugins.spring.boot)
+    alias(libs.plugins.openapi.generator)
+    alias(libs.plugins.graalvm.native)
+}
+
+group = "com.javanix"
+// both come from deploy/ci/version.sh in CI and the image build; .git is not in the Docker context, so the commit is never read here
+version = providers.gradleProperty("appVersion").getOrElse("0.1.0-SNAPSHOT")
+val gitSha = providers.gradleProperty("gitSha").getOrElse("unknown")
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(25)
+    }
+}
+
+repositories {
+    mavenCentral()
+}
+
+
+dependencies {
+    implementation(platform(org.springframework.boot.gradle.plugin.SpringBootPlugin.BOM_COORDINATES))
+    implementation(platform(libs.spring.modulith.bom))
+
+    implementation("org.springframework.boot:spring-boot-starter-webmvc")
+    implementation("org.springframework.boot:spring-boot-starter-actuator")
+    runtimeOnly("io.micrometer:micrometer-registry-prometheus")
+    implementation("org.springframework.boot:spring-boot-starter-data-jpa")
+    implementation("org.springframework.boot:spring-boot-starter-flyway")
+    implementation("org.springframework.boot:spring-boot-starter-validation")
+    implementation("org.springframework.boot:spring-boot-starter-security")
+    implementation("org.springframework.boot:spring-boot-starter-security-oauth2-client")
+    implementation("org.springframework.boot:spring-boot-starter-session-jdbc")
+    // main code only uses the @ApplicationModule annotation; verification (core, ArchUnit) comes with starter-test
+    compileOnly("org.springframework.modulith:spring-modulith-api")
+
+    implementation("org.flywaydb:flyway-database-postgresql")
+    runtimeOnly("org.postgresql:postgresql")
+
+    implementation("org.mapstruct:mapstruct:1.6.3")
+    annotationProcessor("org.mapstruct:mapstruct-processor:1.6.3")
+
+    testImplementation("org.springframework.boot:spring-boot-starter-test")
+    testImplementation("org.springframework.boot:spring-boot-starter-webmvc-test")
+    testImplementation("org.springframework.boot:spring-boot-testcontainers")
+    testImplementation("org.testcontainers:testcontainers")
+    testImplementation("org.testcontainers:testcontainers-postgresql")
+    testImplementation("org.testcontainers:testcontainers-junit-jupiter")
+    testImplementation("org.springframework.modulith:spring-modulith-starter-test")
+    testRuntimeOnly("org.junit.platform:junit-platform-launcher")
+}
+
+springBoot {
+    buildInfo {
+        properties {
+            additional = mapOf("commit" to gitSha)
+        }
+    }
+}
+
+tasks.bootJar {
+    archiveFileName = "pinmap.jar"
+    // AOT output rides in the jar; it is used only when the image sets -Dspring.aot.enabled=true
+    classpath(sourceSets["aot"].output)
+}
+
+// @ConditionalOnManagementPort is decided at AOT time: without a port here the management chain and server are compiled out
+tasks.processAot {
+    args("--management.server.port=8081")
+}
+
+tasks.processResources {
+    providers.gradleProperty("frontendDist").orNull?.let { dist ->
+        from(dist) { into("static") }
+    }
+}
+
+tasks.test {
+    // tests tagged "scale" run in their own task, in a small heap
+    useJUnitPlatform { excludeTags("scale") }
+    systemProperty("expected.version", version.toString())
+    systemProperty("expected.commit", gitSha)
+}
+
+// The production JVM runs with -Xmx96m. Tests of work that must stay bounded (the city index export of ~170 thousand rows)
+// run here, in a heap of that order, so that a version that holds the rows in memory fails with an OutOfMemoryError.
+val scaleTest by tasks.registering(Test::class) {
+    description = "Runs the tests tagged scale in a 128 MB heap"
+    group = "verification"
+    testClassesDirs = sourceSets.test.get().output.classesDirs
+    classpath = sourceSets.test.get().runtimeClasspath
+    useJUnitPlatform { includeTags("scale") }
+    maxHeapSize = "128m"
+    systemProperty("expected.version", version.toString())
+    systemProperty("expected.commit", gitSha)
+}
+
+tasks.check { dependsOn(scaleTest) }
+
+val openApiOutput = layout.buildDirectory.dir("generated/openapi")
+
+openApiGenerate {
+    generatorName = "spring"
+    library = "spring-boot"
+    inputSpec = layout.projectDirectory.file("../api/openapi.yaml")
+    outputDir = openApiOutput
+    apiPackage = "com.javanix.pinmap.api"
+    modelPackage = "com.javanix.pinmap.api.model"
+    // only the api and model classes; no Application/config/pom supporting files
+    globalProperties = mapOf("apis" to "", "models" to "", "supportingFiles" to "false")
+    configOptions = mapOf(
+        "interfaceOnly" to "true",
+        "useSpringBoot3" to "true",
+        "useTags" to "true",
+        "delegatePattern" to "false",
+        "skipDefaultInterface" to "true",
+        "useBeanValidation" to "true",
+        "openApiNullable" to "false",
+        "documentationProvider" to "none",
+        "annotationLibrary" to "none",
+        "dateLibrary" to "java8",
+        "useResponseEntity" to "true",
+    )
+}
+
+sourceSets.main {
+    java.srcDir(openApiOutput.map { it.dir("src/main/java") })
+}
+
+tasks.compileJava {
+    dependsOn(tasks.openApiGenerate)
+}
+
+// the native plugin hooks test AOT processing into `test` and puts its output on the test classpath, where ArchUnit sees generated proxies; tests run on plain classes
+listOf(tasks.processTestAot, tasks.compileAotTestJava, tasks.processAotTestResources).forEach { it { enabled = false } }

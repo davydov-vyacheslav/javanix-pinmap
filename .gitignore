@@ -1,7 +1,36 @@
+# Build output and tool state
 **/.gradle/
 **/build/
 **/node_modules/
+**/.DS_Store
 .idea/
 *.iml
-**/.DS_Store
+.vscode/
+coverage/
+*.tsbuildinfo
+frontend/dist/
+frontend/dist-e2e/
+frontend/e2e/out/
+frontend/e2e/node_modules/
+
+# Local data and secrets: never committed
 data/
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.jks
+kubeconfig*
+*.kubeconfig
+
+# The owner's local Docker Compose leftovers (the Compose stack was replaced by the portal's k3d; the folder holds local tile and
+# GeoNames data of several hundred MB and a .env)
+deploy/compose/
+
+# Per-user Claude Code settings
+.claude/settings.local.json
+
+# Helm dependency tarball (helm dependency build pulls it; Chart.lock is kept)
+deploy/chart/charts/*.tgz

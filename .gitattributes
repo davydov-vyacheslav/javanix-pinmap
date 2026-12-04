@@ -1,0 +1,29 @@
+# Line endings: LF in the repository and in the working tree (scripts run in Linux containers), CRLF only for Windows batch files.
+* text=auto eol=lf
+*.sh text eol=lf
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# Binary files: never touched by line-ending conversion or diffs
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.webp binary
+*.svg text eol=lf
+*.woff binary
+*.woff2 binary
+*.ttf binary
+*.otf binary
+*.pbf binary
+*.pmtiles binary
+*.jar binary
+*.gz binary
+*.tgz binary
+*.zip binary
+*.drawio text eol=lf
+
+# Generated files: collapsed in diffs
+frontend/package-lock.json linguist-generated=true
+api/openapi.yaml linguist-language=YAML

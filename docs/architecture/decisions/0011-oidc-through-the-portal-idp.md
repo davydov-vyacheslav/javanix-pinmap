@@ -1,0 +1,11 @@
+# ADR-0011: Identity through the portal's OIDC provider
+
+**Status:** accepted (2026-12-04, change `portal-integration`). Supersedes ADR-0004.
+
+- Pin-map is a confidential OIDC client (id `pinmap`) of the portal IdP (Spring Authorization Server; GitHub is its only upstream). Authorization code with PKCE, `client_secret_basic`, scopes `openid profile`. No GitHub, Google or password code in the application, no own `auth` module and no own JWT.
+- The user is a local `users` row created at the first sign-in, with a credential of type `oidc` whose `external_id` is the IdP `sub`. `users.id` is the identity used everywhere (`user_id` columns).
+- Session: server-side in PostgreSQL (Spring Session JDBC), 30 days from the last request, HttpOnly SameSite=Lax cookie `SESSION` (`Secure` when the request arrives as https, which the proxy states with `X-Forwarded-Proto`) whose `Max-Age` equals the session timeout (it is written once, at sign-in, so the user signs in again after 30 days); CSRF through `XSRF-TOKEN` and `X-XSRF-TOKEN`. `GET /api/v1/me` exists for the SPA. Logout is RP-initiated: `POST /api/v1/auth/logout` returns the IdP end-session URL.
+- No OIDC discovery: endpoints derive from the issuer, so the application starts while the IdP is down and an IdP outage blocks sign-in only.
+- Public: geo endpoints, the read of a shared project by token, `GET /api/v1/info`. Anonymous reads never create a session.
+- Trade-offs: the stateless token of ADR-0004 and its refresh problem are gone, the IdP owns tokens and signing keys. A strict Content-Security-Policy is required (XSS can act as the user): the app sets `default-src 'self'`, `script-src 'self'`, `worker-src 'self' blob:` and allows only the avatar host and the apps.json origin besides itself, plus `Referrer-Policy: no-referrer`. The security code is copied from skills (third copy, with `rwx`); the portal's `scripts/check-shared-copies.sh` guards the copies and a shared library is planned in its TODO. The share link token is stored in clear text, an accepted risk (ADR-0005).
+- Reference: `service-skills/docs/infra-contract.md` section 3.

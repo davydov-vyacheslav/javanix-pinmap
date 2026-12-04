@@ -1,6 +1,6 @@
 # ADR-0002: Build tooling and versions
 
-**Status:** accepted
+**Status:** superseded in part by [ADR-0010](0010-one-modular-monolith.md) (2026-12-04): one Gradle build instead of independent builds. Java 25, Gradle Kotlin DSL and OpenRewrite stay.
 
 - Gradle (Kotlin DSL) with the wrapper at the repository root.
 - **Independent builds.** `shared/common`, each of `modules/*`, and `app` are complete Gradle builds: own `settings.gradle.kts`, own version catalog, no shared convention plugins and no `build-logic`. The duplication (Java toolchain, Spring Boot version) is accepted so that any build can move to its own repository at any time. OpenRewrite helps keep the versions aligned.

@@ -1,6 +1,6 @@
 # ADR-0001: Independent modules, one monolith, optional microservices
 
-**Status:** accepted
+**Status:** superseded by [ADR-0010](0010-one-modular-monolith.md) (2026-12-04). Kept for history.
 
 - The business modules are `auth`, `geo` and `pins`. Each is an independent Gradle build (ADR-0002): two subprojects: the library `<m>-core` (implementation and REST contract) and the runnable app `<m>-app`. Its spec is in the module's `docs/` folder.
 - **Modules do not depend on each other.** There is no Java dependency, no port and no client between modules. What they share is a contract that is not code: the claims of the JWT (ADR-0004), and the data the client puts in its requests (for example a pin carries its own place, ADR-0005).

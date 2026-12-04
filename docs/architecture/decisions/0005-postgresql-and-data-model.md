@@ -1,16 +1,21 @@
 # ADR-0005: PostgreSQL and data model
 
-**Status:** accepted. Replaces the earlier Neo4j choice, dropped for operational weight.
+**Status:** accepted, rewritten 2026-12-04 (changes `portal-integration`, `pin-graph`, `release-polish`).
 
-- PostgreSQL with one schema per module (`auth`, `pins`, `geo`). In microservice mode each module gets its own database.
-- No foreign keys across schemas, and no module stores a reference to another module's data. In `pins`, `owner_id` is the `sub` claim of the JWT, and a pin carries its own place.
-- **The DDL is the source of truth of the data model.** Flyway migrations per module, in `<module>-core/src/main/resources/db/migration/<module>/` (a location of its own for each module, so migrations of different modules never collide in the monolith). Columns, keys and constraints are not described anywhere else; an ER diagram, if wanted, is generated from the migrations. Spring Data JDBC or jOOQ rather than JPA/Hibernate: plain SQL and friendlier to GraalVM AOT. Final choice at implementation.
-- Persistence is behind a `ProjectRepository` port inside `pins`.
-- A project is a **forest of pins**. Each pin has at most one parent (`parent_pin_id`) and any number of children, so a trip can branch. A pin that has a parent stores the transport mode used to arrive; a root pin has none. There is no separate "leg" table: the connection is a property of the child pin. Modelling merges (a pin with several parents) would need an edge table and is not planned.
-- **A pin stores its own place** (`place_name`, `country_code`, `lat`, `lon`), a snapshot supplied by the client. It stores no id of an external place: such ids can change, and showing many pins must not need lookups in another service. `pins` validates lengths and ranges but does not check that the place exists in GeoNames.
-- Cycles are impossible by construction when the parent is validated: the new parent must not be the pin itself or one of its descendants (checked with a recursive CTE in the write transaction). Returning to a city creates a new pin.
-- Integrity rules (the composite foreign key that keeps a parent in the same project and cascades deletes down the subtree, the checks on transport and parent) are in the DDL.
-- Sibling order is creation order (`created_at`). There is no sort field.
-- There are no version columns: the last write wins (ADR-0006).
-- Share links: random token with at least 128 bits, one active link per project (partial unique index on `revoked_at IS NULL`).
+- One PostgreSQL database `pinmap` on the portal's CloudNativePG cluster (a database and a role per app), schema `public`, one DataSource, one Flyway instance, JPA with Hibernate. The portal's databases use the C locale: server-side lower-casing of non-ASCII text needs the ICU collation (`und-x-icu`), as the GeoNames loader does.
+- **The DDL is the source of truth of the data model.** One migration, `backend/src/main/resources/db/migration/V001__initial_schema.sql`, edited in place until the first deploy and append-only afterwards (a database from before that may be dropped and recreated). Columns, keys and constraints are not described anywhere else; an ER diagram, if wanted, is generated from the migration.
+- User-owned data carries `user_id`, a foreign key to `users` (`users.id` is the identity of the session, ADR-0011). Projects have it; pins, connections and share links are isolated through their project (composite foreign keys keep them inside it). Every query is scoped and another user's id is indistinguishable from a missing one (404).
+- A project is a **graph of pins and connections**. A connection joins two different pins of the project, has a transport mode and no direction; a pin has any number of connections, two pins have at most one connection between them, cycles are allowed. A pin with two or more connections cannot be deleted until it has at most one (the server answers 409 `pin_has_connections`); deleting a pin with one connection deletes the connection. The table `connections` holds the pair in a canonical order (by the text of the UUIDs, as PostgreSQL compares them) with a unique pair per project; there is no `parent_pin_id`.
+- **A pin stores its own place** (`place_name`, `country_code`, `lat`, `lon`), a snapshot supplied by the client. It stores no id of an external place: such ids can change, and showing many pins must not need lookups in another service. The service validates lengths and ranges but does not check that the place exists in GeoNames. For a spot without a city the name is a label typed by the user and `country_code` is null: nothing is guessed.
+- A project has a colour from a fixed palette (a check in the DDL) and a `shared` flag that the sharing module keeps in step with its link, in one transaction.
+- Integrity rules (foreign keys with delete cascade, the check that the two ends of a connection differ, the canonical order and the unique pair, the palette, indexes for the cascades) are in the DDL.
+- Pins and connections are listed in creation order (`created_at`). There is no sort field.
+- There are no version columns: the last write wins (ADR-0006). Writes to one project are serialised by a lock on its row.
+- Distance queries ("cities near a point") use a bounding box plus the haversine formula in JPQL, isolated in `geo.internal.nearby` (owner decision 2026-12-04: no PostGIS, the portal's PostgreSQL image stays as it is; revisit if the data or the load grows by orders of magnitude).
+- Share links: a random token of 256 bits, one active link per project (partial unique index on `revoked_at IS NULL`).
 - Ids are client-generated UUIDs (ADR-0008).
+- **The share token is stored in clear text (accepted risk, 2026-12-04, change `release-polish`).** The token is a bearer capability that the owner can read again (`GET .../share` returns it), so a hash would only be possible by giving up showing the link later. A read of the database already exposes every project, pin and place the token would open, so hashing it would protect nothing the attacker does not already have. Revisit if the link is ever shown once only.
+
+## History
+
+The first design had one schema and one connection per module (`auth`, `pins`, `geo`), no foreign keys across schemas, `owner_id` as the `sub` claim of a JWT, one Flyway instance per module, Spring Data JDBC or jOOQ, and a project as a forest of pins with a parent per pin, a transport mode on the child, no cycles (a recursive check) and creation-order siblings. The portal move (ADR-0010, ADR-0011) replaced the modules' own databases by one; `pin-graph` replaced the forest by the graph; `release-polish` added the limits and the accepted risk above.

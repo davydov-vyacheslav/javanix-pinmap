@@ -1,0 +1,61 @@
+{{- if .Values.tiles.enabled }}
+{{- $name := include "pinmap.tilesName" . }}
+{{- $port := 8080 }}
+{{- /* nginx runs as the app's uid with a read-only root: pid, temp paths and logs are moved out of the image's paths */ -}}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "pinmap.partLabels" (dict "context" . "part" "tiles") | nindent 4 }}
+data:
+  nginx.conf: |
+    pid /tmp/nginx.pid;
+    worker_processes 1;
+    error_log /dev/stderr warn;
+    events { worker_connections 256; }
+    http {
+      access_log /dev/stdout;
+      client_body_temp_path /tmp/client_temp;
+      proxy_temp_path /tmp/proxy_temp;
+      fastcgi_temp_path /tmp/fastcgi_temp;
+      uwsgi_temp_path /tmp/uwsgi_temp;
+      scgi_temp_path /tmp/scgi_temp;
+      server_tokens off;
+      sendfile on;
+      # only these types have a name; the .pmtiles archive stays octet-stream
+      types {
+        application/x-protobuf pbf;
+        application/json json;
+        image/png png;
+        text/plain txt;
+      }
+      default_type application/octet-stream;
+      # glyphs (.pbf) and sprite json compress well; a .pmtiles file is octet-stream, which is not in gzip_types, so it
+      # is never compressed (it is already compressed and clients use Range) and is never buffered in memory
+      gzip on;
+      gzip_min_length 1024;
+      gzip_types application/x-protobuf application/json;
+      # the archive is replaced now and then: revalidate; glyphs and sprites change only when the Job fetches another ref
+      map $uri $tiles_cache {
+        default "public, max-age=3600, must-revalidate";
+        ~^/tiles/map/ "public, max-age=604800";
+      }
+      server {
+        listen {{ $port }};
+        location = /healthz { access_log off; default_type text/plain; return 200 "ok\n"; }
+        # the info files and temporary files the tiles Job leaves in the directory are not served
+        location ~ /\. { return 404; }
+        location ~ \.info$ { return 404; }
+        location /tiles/ {
+          limit_except GET HEAD { deny all; }
+          alias /data/tiles/;
+          autoindex off;
+          # /tiles/world.pmtiles, /tiles/map/fonts/<fontstack>/<range>.pbf, /tiles/map/sprites/v4/<name>.json|png
+          add_header Cache-Control $tiles_cache always;
+          add_header X-Content-Type-Options nosniff always;
+        }
+        location / { return 404; }
+      }
+    }
+{{- end }}

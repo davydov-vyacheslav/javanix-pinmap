@@ -1,0 +1,6 @@
+dist
+node_modules
+src/api/schema.d.ts
+dist-e2e
+e2e/out
+e2e/node_modules

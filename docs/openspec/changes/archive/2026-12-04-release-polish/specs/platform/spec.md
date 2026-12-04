@@ -1,0 +1,96 @@
+# platform specification (delta: release-polish)
+
+Deployment resilience, supply chain and repository hygiene found by the architecture and infrastructure review. Design notes are in `deploy/chart/README.md`.
+
+## ADDED Requirements
+
+### Requirement: Jobs never fail the release
+The ops Jobs of the chart (tiles, glyphs and sprites, GeoNames) SHALL be ordinary Kubernetes Jobs, not Helm hooks. Each Job SHALL have a name that is unique per render, SHALL carry `helm.sh/resource-policy: keep` so that an upgrade never deletes or changes a running Job, SHALL have `backoffLimit`, `activeDeadlineSeconds` and `ttlSecondsAfterFinished`, and SHALL NOT be waited for by `helm install` or `helm upgrade`. The readiness of the application and of the tiles nginx SHALL NOT depend on any Job.
+
+#### Scenario: A download fails
+- WHEN the tiles Job cannot resolve `build.protomaps.com` for the whole of its retries
+- THEN the Job fails and stays visible with its logs, and `helm upgrade --install --wait` still succeeds and leaves the release `deployed`
+
+#### Scenario: Upgrade while a Job runs
+- WHEN a tiles Job is still running and an upgrade is made
+- THEN the Job is neither deleted nor modified
+
+#### Scenario: No hook is rendered
+- WHEN the chart is rendered for an install, for an upgrade and with the on-demand flags
+- THEN no object carries a `helm.sh/hook` annotation
+
+#### Scenario: Install and on demand only
+- WHEN the chart is installed with the default values
+- THEN one tiles Job and one GeoNames Job are created; an upgrade creates none unless `tiles.load.enabled` or `geonames.load.enabled` is set, and the GeoNames CronJob exists in both cases
+
+### Requirement: Downloads are retried and bounded
+Every download of the ops scripts SHALL be tried several times with a growing pause and SHALL have a connect timeout and a total timeout; a failed lookup SHALL be retried. A PMTiles extract SHALL be run again when it fails, with a time limit per try. The database connection of the GeoNames script SHALL have a connect timeout, and its wait for the tables SHALL be bounded. A partial or temporary file SHALL NOT stay on the volume after a failed run, and an installed set of glyphs and sprites SHALL stay intact when a later download fails. The retries and timeouts SHALL be chart values.
+
+#### Scenario: A lookup fails twice
+- WHEN the first two tries of a download fail with a lookup error and the third works
+- THEN the script continues with the downloaded file
+
+#### Scenario: A download never works
+- WHEN every try of a download fails
+- THEN the script stops after the configured number of tries with a message that names the download, and no partial file is left
+
+#### Scenario: A failed extract
+- WHEN `pmtiles extract` fails permanently
+- THEN no temporary archive stays on the volume and the existing archive is unchanged
+
+### Requirement: Pinned supply chain
+The base images of the application image and of the tools image, the `go-pmtiles` image and the tiles nginx image SHALL be pinned by version tag and digest. The glyphs and sprites SHALL be fetched from a pinned commit of `protomaps/basemaps-assets`, not from a branch. The pinned references SHALL be updated by Dependabot pull requests.
+
+#### Scenario: A floating tag
+- WHEN a `FROM` line of `deploy/Dockerfile` or `deploy/tools/Dockerfile` has no `@sha256:` digest
+- THEN the chart checks fail
+
+#### Scenario: Assets reference
+- WHEN the chart is rendered with the default values
+- THEN `ASSETS_REF` of the tiles Job is a 40-digit commit id
+
+### Requirement: One certificate
+When TLS is enabled, the cert-manager issuer annotation SHALL be on the main Ingress only. The `/tiles` Ingress SHALL repeat the `tls` block (same host and secret) and SHALL carry no cert-manager annotation, so that no second Certificate is requested for the same secret; its other annotations SHALL be kept.
+
+#### Scenario: Issuer configured
+- WHEN `ingress.tls.enabled` and `ingress.tls.clusterIssuer` are set
+- THEN the main Ingress has the issuer annotation and the `/tiles` Ingress has none, and keeps `ingress.annotations` that are not cert-manager's
+
+### Requirement: Strict values
+The values schema SHALL reject unknown keys at every level of this chart's own values, so that a typo in a key is an error and not a silent default.
+
+#### Scenario: A typo
+- WHEN a values file sets `tiles.load.assetRef` instead of `assetsRef`
+- THEN rendering fails with the unknown key named
+
+### Requirement: Repository ready to publish
+The repository SHALL contain no secret, no local absolute path, no generated or local data and no leftover of the earlier layout. It SHALL have `.gitattributes` (LF line endings), `.gitignore` and `.dockerignore` that keep local data, tokens and build output out, `SECURITY.md` (private reporting), `CONTRIBUTING.md` (including the token for the widgets package without any value), a pull request template, issue templates, `CODEOWNERS` and a Dependabot configuration for the ecosystems in use. The CI workflow SHALL use only files that exist, pin third-party actions by commit, and run the shellcheck and the script tests of `deploy/`.
+
+#### Scenario: Contract lint in CI
+- WHEN the `openapi` job runs
+- THEN it finds `api/redocly.yaml` and lints `api/openapi.yaml` with it
+
+#### Scenario: Local data
+- WHEN `git status` is run in a checkout that has `deploy/compose/` with local data and a `.env`
+- THEN neither appears
+
+## MODIFIED Requirements
+
+### Requirement: Map data loaded by chart Jobs
+The tile archive, the map glyphs and sprites (all on the tiles PVC, served under `/tiles/`) and the GeoNames data SHALL be loaded by Kubernetes Jobs defined in the chart (a tiles Job, a GeoNames Job and a GeoNames CronJob), using the tools image. The tiles Job and the GeoNames Job run once at install and on demand; the CronJob runs on a schedule. They are ordinary Jobs, see "Jobs never fail the release". The application SHALL contain no object-storage client and no loader.
+
+#### Scenario: New tile archive
+- WHEN the tiles Job runs
+- THEN the PVC holds the new archive, the old one is replaced only after the new one is verified, and clients get it without redeploying the application
+
+#### Scenario: Unchanged GeoNames data
+- WHEN a GeoNames Job or the CronJob runs and the data is unchanged
+- THEN it changes nothing
+
+#### Scenario: First install whose Job failed
+- WHEN the first install's tiles or GeoNames Job failed
+- THEN running the Job again on demand (`tiles.load.enabled`, `geonames.load.enabled` or `kubectl create job --from=cronjob/...`) loads the data without reinstalling
+
+#### Scenario: Database credentials
+- WHEN a Job connects to the database
+- THEN it reads the credentials from the mounted Secret files, not from env vars

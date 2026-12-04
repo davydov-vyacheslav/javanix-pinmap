@@ -1,6 +1,6 @@
 # ADR-0004: Authentication and identity
 
-**Status:** accepted. Cookie transport and token lifetime are confirmed when implementing.
+**Status:** superseded by [ADR-0011](0011-oidc-through-the-portal-idp.md) (2026-12-04). Kept for history.
 
 - Sign-in: Spring Security OAuth2 Client with GitHub and Google. Local `User` record, unique on `(provider, subject)`. Signing in with the other provider creates another user. Account linking is not in v1.
 - After sign-in `auth` issues a short-lived signed JWT (asymmetric key). The user id is the `sub` claim, as a UUID. The token is the only identity anywhere.

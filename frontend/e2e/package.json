@@ -1,0 +1,15 @@
+{
+  "name": "e2e",
+  "version": "1.0.0",
+  "description": "Drives the real UI in headless Chromium (software WebGL) against an in-memory mock of the API, so the signed-in screens can be tried without a login. The tiles, fonts, city search and `/info` are the real ones, proxied to the portal's k3d.",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "playwright": "^1.52.0"
+  }
+}

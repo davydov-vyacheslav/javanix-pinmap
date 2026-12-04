@@ -1,0 +1,68 @@
+# syntax=docker/dockerfile:1
+# Pin-map: JVM + AOT + tuned flags on a jlink-minimized Java runtime (recipe of service-skills/deploy/Dockerfile,
+# design: docs/openspec/changes/portal-integration/design.md section 10).
+# Build: docker build -f deploy/Dockerfile --secret id=npm_token,env=NODE_AUTH_TOKEN .
+# Base images are pinned by digest (the tag is the human-readable part; Dependabot, ecosystem docker, proposes updates).
+# alpine gets `apk upgrade` at build time, so security fixes of the packages still arrive.
+FROM node:24-alpine@sha256:da569d43a16b0fb87cfd57abdbf55e8bf7175a19683ebca4328bbddb68061a4c AS frontend-build
+WORKDIR /app
+COPY api/ api/
+COPY frontend/ frontend/
+WORKDIR /app/frontend
+# .npmrc (legacy-peer-deps, @davydov-vyacheslav registry) is read from frontend/;
+# the token is a build secret (docker build --secret id=npm_token), read only for this
+# command, so it reaches neither a layer nor the image history
+RUN --mount=type=cache,target=/root/.npm \
+    --mount=type=secret,id=npm_token \
+    NODE_AUTH_TOKEN="$(cat /run/secrets/npm_token 2>/dev/null || true)" npm ci
+ARG APP_VERSION=dev
+RUN VITE_APP_VERSION=$APP_VERSION npm run build
+
+FROM gradle:9.9.1-jdk25@sha256:9d2e0d1719260ba3d5b15c8d5071b7bc30dbfba6162c18acf620dd48a6c7531a AS backend-build
+WORKDIR /src
+COPY backend/ backend/
+COPY api/ api/
+COPY --from=frontend-build /app/frontend/dist /frontend-dist
+WORKDIR /src/backend
+ARG APP_VERSION=dev
+ARG GIT_SHA=unknown
+# bootJar runs processAot (management.server.port=8081 is passed to it in build.gradle.kts) and packs the AOT output;
+# the wrapper pins the Gradle version, the image only supplies JDK 25
+RUN --mount=type=cache,target=/root/.gradle \
+    ./gradlew bootJar -PfrontendDist=/frontend-dist -PappVersion=$APP_VERSION -PgitSha=$GIT_SHA --no-daemon
+
+# jlink must run on a musl JDK to match the alpine runtime stage.
+FROM eclipse-temurin:25-jdk-alpine@sha256:22edbb1021420ae6e248519d1af07577742314d67d4c60fcbb2e285b7e47fa78 AS jlink
+COPY --from=backend-build /src/backend/build/libs/pinmap.jar /app.jar
+# module list: what jdeps finds in the app and its libraries, plus the modules that are loaded reflectively
+# (the authServer's list); a gap shows as NoClassDefFoundError at a feature's first use, not at startup
+RUN java -Djarmode=tools -jar /app.jar extract --destination /x >/dev/null && \
+    MODS=$(jdeps --ignore-missing-deps --multi-release 25 --print-module-deps --class-path '/x/lib/*' /x/app.jar) && \
+    echo "jdeps modules: $MODS" && \
+    jlink --add-modules "$MODS,jdk.crypto.ec,jdk.unsupported,java.management,java.naming,java.sql,java.xml,java.logging,java.security.jgss,java.instrument,jdk.zipfs" \
+          --strip-debug --no-man-pages --no-header-files --compress=zip-6 --output /jre
+
+FROM alpine:3@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc
+ARG APP_VERSION=dev
+ARG GIT_SHA=unknown
+# "created" is added by docker/metadata-action in CI
+LABEL org.opencontainers.image.source="https://github.com/davydov-vyacheslav/javanix-pinmap" \
+      org.opencontainers.image.version=$APP_VERSION \
+      org.opencontainers.image.revision=$GIT_SHA
+# numeric uid: the chart sets runAsNonRoot, which the kubelet can only verify for a number
+RUN addgroup -S pinmap && adduser -S -u 10001 pinmap -G pinmap && apk upgrade --no-cache && apk add --no-cache zlib
+COPY --from=jlink /jre /opt/jre
+COPY --from=jlink /app.jar /app.jar
+# Flags taken from service-skills (measured there on the arm64 k3d on 2026-12-03). Measured for pin-map on the local k3d on
+# 2026-12-04 after light use: image 139 MB, RSS 259 MB (anon 229 MB), working set 239 Mi against the chart limit of 352 Mi;
+# the owner accepted these numbers and asked for no further optimisation. Re-read them on the real node after the first deploy.
+# -Xmx96m is the floor of the rule, code cache 32m, direct 16m, metaspace 128m; the two heap-free ratios let the serial collector give
+# heap back; ExitOnOutOfMemoryError ends the container on an OOM so that Kubernetes restarts it.
+# This is the only place of the flags; the chart value javaOpts replaces the whole variable.
+ENV JAVA_TOOL_OPTIONS="-Dspring.aot.enabled=true -XX:+UseSerialGC -Xmx96m -Xss512k -XX:MaxMetaspaceSize=128m -XX:ReservedCodeCacheSize=32m -XX:TieredStopAtLevel=1 -XX:MaxDirectMemorySize=16m -XX:MinHeapFreeRatio=10 -XX:MaxHeapFreeRatio=20 -XX:+UseCompactObjectHeaders -XX:+ExitOnOutOfMemoryError"
+USER 10001
+# AOT decides at build time that the management server exists; without a port at runtime the app fails to start.
+# The chart sets the same value; this keeps a bare `docker run` working.
+ENV MANAGEMENT_SERVER_PORT=8081
+EXPOSE 8080 8081
+ENTRYPOINT ["/opt/jre/bin/java", "-jar", "/app.jar"]
