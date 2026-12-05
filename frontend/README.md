@@ -29,7 +29,7 @@ Tiles, fonts and sprites are map data. None of them is in the sources or in the 
 | glyphs       | `/tiles/map/fonts/{fontstack}/{range}.pbf` |
 | sprite       | `/tiles/map/sprites/v4/light`              |
 
-**In development** the Vite server proxies `/tiles` to the portal's k3d Ingress (`http://pinmap.localhost:9000`, override with `PINMAP_TILES_PROXY`). Why: the same URLs and the same data as in production, nothing to keep in sync, and no 13 MB of fonts and sprites in git or in a local folder that could end up in the image. It needs the portal's local environment (`infrastructure/local/up.sh`) with the pinmap chart installed and its tiles Job finished; without it the map shows no base layer, and the rest of the app still works.
+**In development** the Vite server proxies `/tiles` to the portal's k3d Ingress (`http://pinmap.localhost:9000`, override with `PINMAP_TILES_PROXY`). Why: the same URLs and the same data as in production, nothing to keep in sync, and no 13 MB of fonts and sprites in git or in a local folder that could end up in the image. It needs the portal's local environment (`infrastructure/scripts/local/up.sh`) with the pinmap chart installed and its tiles Job finished; without it the map shows no base layer, and the rest of the app still works.
 
 ## Browser harness
 

@@ -2,7 +2,7 @@
 
 **Status:** accepted (2026-12-04, change `portal-integration`). Supersedes ADR-0007 (Docker Compose, nginx as the single entry point).
 
-- Local: the portal's k3d (`infrastructure/local/up.sh`) plus `bootRun`. Production: k3s on one OVH VPS, installed with plain `helm upgrade --install`; no Docker Compose and no Argo CD.
+- Local: the portal's k3d (`infrastructure/scripts/local/up.sh`) plus `bootRun`. Production: k3s on one OVH VPS, installed with plain `helm upgrade --install`; no Docker Compose and no Argo CD.
 - One Helm chart `deploy/chart` on the library chart `portal-lib`: namespace `pinmap`, database and role `pinmap` on the portal's CloudNativePG cluster, secrets as files (`configtree:`), management port 8081 (probes and Prometheus), JSON logs, one replica with `Recreate`. Contract with the platform: `docs/infra-contract.md`.
 - One image with the frontend inside the Spring jar (jlink runtime on alpine, Spring AOT), published to GHCR together with the chart.
 - Tiles: a small nginx Deployment with a PVC (read-only mount), reached through the path `/tiles` of the same Ingress host (a second Ingress object that carries no cert-manager annotation, so only one Certificate is requested), with `Range` support. It serves the tile archive, the glyphs and the sprites. Java is not in the tile data path. The PVC is filled by an ops Job from the chart.

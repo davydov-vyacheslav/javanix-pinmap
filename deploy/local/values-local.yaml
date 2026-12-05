@@ -1,4 +1,4 @@
-# Local k3d install of the chart (infrastructure/local/up.sh creates the cluster, namespace pinmap and the Secrets).
+# Local k3d install of the chart (infrastructure/scripts/local/up.sh creates the cluster, namespace pinmap and the Secrets).
 #   docker build -f deploy/Dockerfile -t localhost:5001/pinmap:dev --secret id=npm_token,env=NODE_AUTH_TOKEN .  &&  docker push localhost:5001/pinmap:dev
 #   docker build -t localhost:5001/pinmap-tools:dev deploy/tools  &&  docker push localhost:5001/pinmap-tools:dev
 #   helm upgrade --install pinmap deploy/chart -n pinmap -f deploy/local/values-local.yaml --wait --timeout 30m
