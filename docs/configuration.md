@@ -1,12 +1,12 @@
 # Configuration
 
-Non-secret settings are chart values rendered into a ConfigMap as Spring configuration; secrets are mounted files named after the Spring property and imported with `configtree:`. Local runs use the portal's k3d and `bootRun`. See `docs/infra-contract.md`. The keys `portal.*` belong to the shared libraries `javanix-common-identity` and `javanix-common-web` (see `infrastructure/shared/README.md` there); the keys `pinmap.*` are the app's own.
+Non-secret settings are chart values rendered into a ConfigMap as Spring configuration; secrets are mounted files named after the Spring property and imported with `configtree:`. Local runs use the portal's k3d and `bootRun`. See `docs/infra-contract.md`. The keys `portal.*` belong to the shared libraries `com.javanix.portal:identity` and `com.javanix.portal:web` (see `infrastructure/shared/README.md` there); the keys `pinmap.*` are the app's own.
 
 | Property | Where | Description |
 |---|---|---|
 | `spring.datasource.url` | chart values `database.host`, `port`, `name` | JDBC URL of the database `pinmap` on the portal PostgreSQL |
 | `spring.datasource.username` / `password` | secret `pinmap-db` (files) | credentials of the role `pinmap` |
-| `portal.auth.idp.issuer` | `auth.idp.issuer` | public issuer of the portal IdP, no trailing slash (key of `javanix-common-identity`; env `PORTAL_AUTH_IDP_ISSUER`) |
+| `portal.auth.idp.issuer` | `auth.idp.issuer` | public issuer of the portal IdP, no trailing slash (key of `com.javanix.portal:identity`; env `PORTAL_AUTH_IDP_ISSUER`) |
 | `portal.auth.idp.internal-url` | `auth.idp.internalUrl` | optional base for server-side IdP calls |
 | `portal.auth.idp.client-id` | `auth.idp.clientId` | `pinmap` |
 | `portal.auth.idp.client-secret` | secret `pinmap-oidc` (file named `portal.auth.idp.client-secret`) | OIDC client secret |
@@ -16,7 +16,7 @@ Non-secret settings are chart values rendered into a ConfigMap as Spring configu
 | `portal.security.csp.<directive>` | `application.yaml` | what pin-map adds to the Content-Security-Policy of the library: `img-src` `blob:`, `worker-src` and `child-src` `'self', blob:` (MapLibre) |
 | `management.server.port` | chart `extraPorts` | 8081, container-only |
 | `pinmap.limits.max-projects` / `max-pins` / `max-connections` | defaults `200` / `500` / `1500` | per user, per project, per project; beyond them 422 `limit_reached` (a clone counts as a project; a repeated create does not count) |
-| `portal.limits.max-body-bytes` | default `1048576` | largest request body; beyond it 413 `payload_too_large` (checked ahead of the security chain; key of `javanix-common-web`) |
+| `portal.limits.max-body-bytes` | default `1048576` | largest request body; beyond it 413 `payload_too_large` (checked ahead of the security chain; key of `com.javanix.portal:web`) |
 | `spring.session.timeout` | default `30d` | session timeout; the `SESSION` cookie `Max-Age` is the same (written once, at sign-in) |
 
 ## Chart values of the ops Jobs and the tiles (`deploy/chart/values.yaml`)

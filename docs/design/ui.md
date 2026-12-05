@@ -1,6 +1,6 @@
 # UI design
 
-Mobile first. React SPA, MapLibre GL, framed by the portal shell (`@davydov-vyacheslav/widgets`). Phase 1 needs a connection: offline, install and sync are in "Next phase: offline" at the end. Flow diagram: [ui-flow.drawio](ui-flow.drawio). Behaviour requirements: `docs/openspec/specs/web/spec.md` and the archived changes `map-ux`, `pin-graph` and `release-polish` in `docs/openspec/changes/archive/`. API: `api/openapi.yaml`.
+Mobile first. React SPA, MapLibre GL, framed by the portal shell (`@javanix-portal/widgets`). Phase 1 needs a connection: offline, install and sync are in "Next phase: offline" at the end. Flow diagram: [ui-flow.drawio](ui-flow.drawio). Behaviour requirements: `docs/openspec/specs/web/spec.md` and the archived changes `map-ux`, `pin-graph` and `release-polish` in `docs/openspec/changes/archive/`. API: `api/openapi.yaml`.
 
 This document describes what `frontend/src` implements after the changes `map-ux`, `pin-graph` and `release-polish` (2026-12-04; the last one holds the fixes of the UI/UX review before the first publication). Where the implementation differs from what the design should be, the item is listed under "Open points" and not hidden in the text.
 

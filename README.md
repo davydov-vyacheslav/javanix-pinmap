@@ -6,7 +6,7 @@ Example: Budapest – Bilbao (plane) – Gorliz (train), and Budapest – Barcel
 
 Projects can be cloned and edited, and shared read-only through an anonymous link. The web app works on phones and desktops, with the map as the interface (flags, a thread, context menus, undo). Offline use and installation as a PWA are the next phase.
 
-Pin-map is an app of the author's **portal** (the repositories `infrastructure`, `service-rwx`, `service-skills`, `ui-widgets`): sign-in through the portal's identity provider (OIDC), the portal's PostgreSQL (CloudNativePG), k3s with a Helm chart on `portal-lib`, and the shared UI shell `@davydov-vyacheslav/widgets`. No map or place service of a third party is called at runtime.
+Pin-map is an app of the author's **portal** (the repositories `infrastructure`, `service-rwx`, `service-skills`, `ui-widgets`): sign-in through the portal's identity provider (OIDC), the portal's PostgreSQL (CloudNativePG), k3s with a Helm chart on `portal-lib`, and the shared UI shell `@javanix-portal/widgets`. No map or place service of a third party is called at runtime.
 
 > Status: the first version is complete and runs on the portal's local k3d. The first CI run on GitHub, the production values of the portal (DNS, certificate, sealed secrets) and the first production deploy are open; see [docs/TODO.md](docs/TODO.md).
 

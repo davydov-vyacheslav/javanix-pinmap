@@ -5,7 +5,7 @@
  * that other modules listen to or implement); an unauthenticated call to the provider throws
  * {@code com.javanix.portal.identity.NotAuthenticatedException}, which the shared security maps to a 401 problem;
  * entities, repositories and the account service (the app's {@code PortalAccounts}) live in sub-packages and are internal.
- * The OIDC login, the session and the security headers come from javanix-common-identity.
+ * The OIDC login, the session and the security headers come from com.javanix.portal:identity.
  */
 @ApplicationModule(displayName = "Identity", allowedDependencies = {"common", "api"})
 package com.javanix.pinmap.identity;

@@ -25,7 +25,7 @@ updates:
       frontend-minor-and-patch: {update-types: [minor, patch]}
     # the widgets package is on GitHub Packages and needs a token the Dependabot job does not have
     ignore:
-      - dependency-name: '@davydov-vyacheslav/widgets'
+      - dependency-name: '@javanix-portal/widgets'
 
   - package-ecosystem: npm
     directory: /frontend/e2e

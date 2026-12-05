@@ -1,4 +1,4 @@
-import { SelectRow } from '@davydov-vyacheslav/widgets'
+import { SelectRow } from '@javanix-portal/widgets'
 import { errorKey } from '../../api/problems'
 import { Link } from '../../components/Link'
 import { Row, Section } from '../../components/Section'

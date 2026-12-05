@@ -1,13 +1,13 @@
 # Pin-map frontend
 
-React, Vite and TypeScript, with the portal shell `@davydov-vyacheslav/widgets`, Tailwind, TanStack Query and MapLibre GL with PMTiles. Spec: `docs/openspec/specs/web/spec.md` and the open changes in `docs/openspec/changes/` (`portal-integration`, `map-ux`, `pin-graph`, `release-polish`). The built files go into the Spring jar (one image, see `deploy/Dockerfile`).
+React, Vite and TypeScript, with the portal shell `@javanix-portal/widgets`, Tailwind, TanStack Query and MapLibre GL with PMTiles. Spec: `docs/openspec/specs/web/spec.md` and the open changes in `docs/openspec/changes/` (`portal-integration`, `map-ux`, `pin-graph`, `release-polish`). The built files go into the Spring jar (one image, see `deploy/Dockerfile`).
 
 ## Commands
 
 Host Node is old: run the commands in a container (`node:24-alpine`, with the repository mounted so that `../api/openapi.yaml` is visible) or with Node 24.
 
 ```bash
-export NODE_AUTH_TOKEN=...   # classic token with read:packages, for @davydov-vyacheslav/widgets (GitHub Packages)
+export NODE_AUTH_TOKEN=...   # classic token with read:packages, for @javanix-portal/widgets (GitHub Packages)
 npm ci
 npm run dev          # http://localhost:5173, proxies /api and /oauth2 to the app on :8080 and /tiles to the portal's k3d
 npm run lint

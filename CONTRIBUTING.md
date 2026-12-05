@@ -43,7 +43,7 @@ Running the whole app locally uses the portal's k3d cluster (identity provider a
 
 ## The widgets package (`npm ci` needs a token)
 
-The frontend depends on `@davydov-vyacheslav/widgets`, published to **GitHub Packages** (`npm.pkg.github.com`). GitHub asks for a
+The frontend depends on `@javanix-portal/widgets`, published to **GitHub Packages** (`npm.pkg.github.com`). GitHub asks for a
 token even for a public package, so `npm ci` and `docker build` need one in the environment variable `NODE_AUTH_TOKEN`
 (`frontend/.npmrc` reads it):
 
@@ -51,7 +51,7 @@ token even for a public package, so `npm ci` and `docker build` need one in the 
 2. Keep it out of files in the repository. On macOS, for example, store it in the Keychain once
    (`security add-generic-password -a "$USER" -s npm-github-read -w`, it prompts for the token) and export it when the shell
    starts (`export NODE_AUTH_TOKEN=$(security find-generic-password -a "$USER" -s npm-github-read -w 2>/dev/null)`).
-3. Check it: `cd frontend && npm view @davydov-vyacheslav/widgets version`.
+3. Check it: `cd frontend && npm view @javanix-portal/widgets version`.
 4. Docker: `docker build -f deploy/Dockerfile --secret id=npm_token,env=NODE_AUTH_TOKEN .` (the token is a BuildKit secret and
    reaches no layer).
 

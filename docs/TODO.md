@@ -45,4 +45,4 @@ Open items that are not part of an open change's tasks. Decisions are not re-lit
 
 ## Shared components
 
-- [x] Step 1 of the extraction is done for pin-map (change `shared-libraries`): the security core, `common`, the platform defaults and the test kit are the libraries `javanix-common-identity`, `-web` and `-testkit` 0.1.1; widgets 0.3.0 for the UI. Left: step 2 (entities, `AccountService`, controllers, Flyway tables) after the schema is frozen, the reusable CI, and `rwx` (Spring Boot 4.2 first). A fix in shared code is made in `infrastructure/shared`, released and the pin raised here.
+- [x] Step 1 of the extraction is done for pin-map (change `shared-libraries`): the security core, `common`, the platform defaults and the test kit are the libraries `com.javanix.portal:identity`, `-web` and `-testkit` 0.1.1; widgets 0.3.0 for the UI. Left: step 2 (entities, `AccountService`, controllers, Flyway tables) after the schema is frozen, the reusable CI, and `rwx` (Spring Boot 4.2 first). A fix in shared code is made in `infrastructure/shared`, released and the pin raised here.

@@ -1,4 +1,4 @@
-import type { NavItem } from '@davydov-vyacheslav/widgets'
+import type { NavItem } from '@javanix-portal/widgets'
 import type { Key } from '../../i18n/en'
 import { projectPath } from '../../router'
 import { ColourDot } from '../projects/ColourSwatches'

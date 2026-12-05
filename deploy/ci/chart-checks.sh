@@ -63,7 +63,7 @@ if helm template pinmap "$chart" -f "$values" --show-only templates/tiles.yaml |
   exit 1
 fi
 
-# the keys of the shared libraries (javanix-common-identity): the IdP settings are portal.auth.idp.*, the client secret is
+# the keys of the shared libraries (com.javanix.portal:identity): the IdP settings are portal.auth.idp.*, the client secret is
 # mounted as the file portal.auth.idp.client-secret, and no pinmap.* key of the earlier copies is rendered
 printf '%s\n' "$rendered" | grep -q 'path: portal.auth.idp.client-secret' || { echo "the client secret is not mounted as the file portal.auth.idp.client-secret" >&2; exit 1; }
 printf '%s\n' "$rendered" | grep -qE 'pinmap\.(auth|portal)|PINMAP_' && { echo "an old pinmap.* key is still rendered" >&2; exit 1; }

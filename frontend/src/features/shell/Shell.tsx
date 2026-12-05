@@ -1,4 +1,4 @@
-import { AppShell, labelsByLocale, useSidebarCollapsed } from '@davydov-vyacheslav/widgets'
+import { AppShell, labelsByLocale, useSidebarCollapsed } from '@javanix-portal/widgets'
 import { useState, type ReactNode } from 'react'
 import { useSignOut } from '../identity/queries'
 import { NewProjectDialog } from '../projects/ProjectMenu'

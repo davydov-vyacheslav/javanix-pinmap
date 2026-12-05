@@ -20,7 +20,7 @@ repositories {
     mavenCentral()
     // the portal's shared libraries: a static Maven repository on GitHub Pages, no credentials
     maven {
-        url = uri("https://davydov-vyacheslav.github.io/javanix-infrastructure/maven")
+        url = uri("https://javanix-portal.github.io/shared-java-libs/maven")
         content { includeGroup("com.javanix.portal") }
     }
 }
@@ -39,8 +39,8 @@ dependencies {
     implementation("org.springframework.boot:spring-boot-starter-security")
     implementation("org.springframework.boot:spring-boot-starter-security-oauth2-client")
     implementation("org.springframework.boot:spring-boot-starter-session-jdbc")
-    implementation(libs.javanix.common.identity)
-    implementation(libs.javanix.common.web)
+    implementation(libs.portal.identity)
+    implementation(libs.portal.web)
     // main code only uses the @ApplicationModule annotation; verification (core, ArchUnit) comes with starter-test
     compileOnly("org.springframework.modulith:spring-modulith-api")
 
@@ -57,7 +57,7 @@ dependencies {
     testImplementation("org.testcontainers:testcontainers-postgresql")
     testImplementation("org.testcontainers:testcontainers-junit-jupiter")
     testImplementation("org.springframework.modulith:spring-modulith-starter-test")
-    testImplementation(libs.javanix.common.testkit)
+    testImplementation(libs.portal.testkit)
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 
