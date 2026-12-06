@@ -43,6 +43,8 @@ export function ProjectPage({ id }: { id: string }) {
           key={project.data.project.id}
           data={project.data}
           readOnly={project.data.project.role === 'VIEWER'}
+          // where the side navigation shows the project (its name and its menu) the map has no bar of its own
+          topBar={!shell}
           back={
             <Link to="/" className={backClass}>
               ‹ {t('nav.projects')}

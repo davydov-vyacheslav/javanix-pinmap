@@ -91,6 +91,18 @@ describe('the project screen', () => {
     expect(map.editable).toBe(true)
   })
 
+  it('has no top bar where the side navigation shows the project, but keeps Add pin', () => {
+    const client = new QueryClient()
+    render(
+      <QueryClientProvider client={client}>
+        <ProjectView data={data()} readOnly={false} topBar={false} />
+      </QueryClientProvider>,
+    )
+    expect(screen.queryByRole('heading', { name: 'Spain trip' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Project menu' })).toBeNull()
+    expect(screen.getByRole('button', { name: /add pin/i })).toBeInTheDocument()
+  })
+
   it('keeps in the top bar the name, the project menu and Add pin, with nothing else to edit', () => {
     renderView()
     expect(screen.getByRole('heading', { name: 'Spain trip' })).toBeInTheDocument()
@@ -191,30 +203,13 @@ describe('viewing a connection', () => {
     expect(card).toHaveTextContent('Train')
   })
 
-  it('opens the four modes under Transport with the current one marked, and saves another at once', async () => {
-    renderView()
-    act(() => map.onLegClick!('c2', { x: 10, y: 10 }))
-    await userEvent.click(await screen.findByRole('button', { name: /Transport/ }))
-    expect(screen.getByRole('radio', { name: 'Train' })).toHaveAttribute('aria-checked', 'true')
-    await userEvent.click(screen.getByRole('radio', { name: 'Car' }))
-    await waitFor(() => expect(puts()).toHaveLength(1))
-    expect(puts()[0]).toMatchObject({
-      path: connectionPath('c2'),
-      body: { pinAId: 'bilbao', pinBId: 'gorliz', transport: 'CAR' },
-    })
-    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Bilbao – Gorliz' })).toBeNull())
-  })
-
-  it('has no Delete and no Disconnect: that is only in the context menu', async () => {
+  it('only shows: a press never changes the mode or deletes (that is the context menu)', async () => {
     renderView()
     act(() => map.onLegClick!('c2', { x: 10, y: 10 }))
     const card = await screen.findByRole('dialog', { name: 'Bilbao – Gorliz' })
-    expect(
-      within(card)
-        .getAllByRole('button')
-        .map((b) => b.textContent),
-    ).toEqual(['Transport▸'])
-    expect(within(card).queryByRole('button', { name: /delete|disconnect/i })).toBeNull()
+    expect(within(card).queryAllByRole('button')).toHaveLength(0)
+    expect(within(card).queryByRole('radio')).toBeNull()
+    expect(puts()).toHaveLength(0)
     expect(deletes()).toHaveLength(0)
   })
 })
@@ -330,26 +325,25 @@ describe('the Delete key', () => {
 describe('empty and first-use states', () => {
   const empty = (): ProjectWithPins => ({ ...data(), pins: [], connections: [] })
 
-  it('tells the owner of an empty project how to start, and disables Fit to project', () => {
+  it('tells the owner of an empty project how to start', () => {
     renderView('OWNER', empty())
     expect(screen.getByText(/Tap the map or press "Add pin"/)).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Fit to project' })).toBeDisabled()
   })
 
-  it('enables Fit to project once there are pins, and shows no empty hint', () => {
+  it('asks the map for the Fit to project control, and shows no empty hint when there are pins', () => {
     renderView()
-    expect(screen.getByRole('button', { name: 'Fit to project' })).toBeEnabled()
+    expect(map.fitControl).toBe(true)
     expect(screen.queryByText(/Tap the map or press "Add pin"/)).toBeNull()
   })
 
-  it('explains the handle and the long press the first time a pin is selected, and not again', async () => {
+  it('explains dragging from a flag and the long press the first time a pin is selected, and not again', async () => {
     const first = renderView()
     act(() => map.onPinClick!('paris', { x: 5, y: 5 }))
-    expect(await screen.findByText(/Drag from the arrow beside the flag to another pin/)).toBeInTheDocument()
+    expect(await screen.findByText(/Drag from a flag to another pin/)).toBeInTheDocument()
     first.unmount()
     renderView()
     act(() => map.onPinClick!('paris', { x: 5, y: 5 }))
-    expect(screen.queryByText(/Drag from the arrow beside the flag/)).toBeNull()
+    expect(screen.queryByText(/Drag from a flag to another pin/)).toBeNull()
   })
 
   it('has the top bar before the map in the tab order', () => {
@@ -393,41 +387,49 @@ describe('a press on the map', () => {
   })
 })
 
-describe('connecting by taps ("Connect to…")', () => {
+describe('connecting from the list ("Connect to…")', () => {
   async function startFromParis() {
     act(() => map.onPinMenu!('paris', { x: 5, y: 5 }))
     await userEvent.click(await screen.findByRole('menuitem', { name: 'Connect to…' }))
+    return screen.findByRole('dialog', { name: 'Connect "Paris" to…' })
   }
 
-  it('marks the pins that can take the connection and asks for the other end', async () => {
+  it('lists the pins that can take the connection, not the pin itself, and does not use the map', async () => {
     renderView()
-    await startFromParis()
-    expect(map.connectFromId).toBe('paris')
-    expect(screen.getByText('Choose the pin to connect "Paris" to.')).toBeInTheDocument()
+    const dialog = await startFromParis()
+    const names = within(dialog)
+      .getAllByRole('button')
+      .map((b) => b.textContent)
+    expect(names.some((n) => n?.startsWith('Gorliz'))).toBe(true)
+    expect(names.some((n) => n?.startsWith('Paris'))).toBe(false)
     expect(screen.queryByRole('menu')).toBeNull()
   })
 
-  it('creates the connection with the transport chosen after pressing the other pin', async () => {
+  it('narrows the list as the user types', async () => {
     renderView()
-    await startFromParis()
-    act(() => map.onConnect!('paris', 'gorliz', { x: 40, y: 40 }))
-    expect(map.connectFromId).toBeNull()
+    const dialog = await startFromParis()
+    await userEvent.type(within(dialog).getByRole('searchbox'), 'cad')
+    expect(within(dialog).getByRole('button', { name: /Cadaqu/ })).toBeInTheDocument()
+    expect(within(dialog).queryByRole('button', { name: /Gorliz/ })).toBeNull()
+    await userEvent.type(within(dialog).getByRole('searchbox'), 'zzz')
+    expect(within(dialog).getByText('No pin matches.')).toBeInTheDocument()
+  })
+
+  it('creates the connection with the transport chosen after picking the other pin', async () => {
+    renderView()
+    const dialog = await startFromParis()
+    await userEvent.click(within(dialog).getByRole('button', { name: /Gorliz/ }))
     await userEvent.click(await screen.findByRole('button', { name: 'Car' }))
     await waitFor(() => expect(puts()).toHaveLength(1))
     expect(puts()[0]!.body).toEqual({ pinAId: 'paris', pinBId: 'gorliz', transport: 'CAR' })
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   })
 
-  it('is cancelled by Escape, by the Cancel button and by the map, and creates nothing', async () => {
+  it('is cancelled by Cancel and creates nothing', async () => {
     renderView()
-    await startFromParis()
-    await userEvent.keyboard('{Escape}')
-    expect(map.connectFromId).toBeNull()
-    await startFromParis()
-    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }))
-    expect(map.connectFromId).toBeNull()
-    await startFromParis()
-    act(() => map.onConnectCancel!())
-    expect(map.connectFromId).toBeNull()
+    const dialog = await startFromParis()
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }))
+    expect(screen.queryByRole('dialog')).toBeNull()
     expect(calls).toHaveLength(0)
   })
 

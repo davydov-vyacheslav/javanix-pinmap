@@ -12,7 +12,31 @@ import { ColourDot, ColourSwatches } from './ColourSwatches'
 import { newId } from './ids'
 import { useCloneProject, useDeleteProject, useUpsertProject, type Project } from './queries'
 
-type Step = 'menu' | 'rename' | 'colour' | 'share' | 'delete'
+export type ProjectStep = 'menu' | 'rename' | 'colour' | 'share' | 'delete'
+
+/** A copy of a project under a new id, which is then opened. */
+export function useDuplicateProject() {
+  const t = useT()
+  const clone = useCloneProject()
+  return {
+    duplicate: (project: Project, then?: () => void) =>
+      clone.mutate(
+        {
+          id: project.id,
+          newProjectId: newId(),
+          name: copyName((n) => t('clone.copyOf', { name: n }), project.name),
+        },
+        {
+          onSuccess: (copy) => {
+            then?.()
+            navigate(projectPath(copy.id))
+          },
+        },
+      ),
+    pending: clone.isPending || clone.isSuccess,
+    error: clone.isError ? clone.error : null,
+  }
+}
 
 export function NewProjectDialog({ onClose }: { onClose: () => void }) {
   const t = useT()
@@ -64,18 +88,21 @@ export function NewProjectDialog({ onClose }: { onClose: () => void }) {
  */
 export function ProjectMenu({
   project,
+  initialStep = 'menu',
   onClose,
   onDeleted,
 }: {
   project: Project
+  /** The dialog to open at once (the side navigation has its own menu); the whole menu by default. */
+  initialStep?: ProjectStep
   onClose: () => void
   onDeleted?: () => void
 }) {
   const t = useT()
-  const [step, setStep] = useState<Step>('menu')
+  const [step, setStep] = useState<ProjectStep>(initialStep)
   const [name, setName] = useState(project.name)
   const upsert = useUpsertProject()
-  const clone = useCloneProject()
+  const copy = useDuplicateProject()
   const remove = useDeleteProject()
 
   if (step === 'share') return <ShareDialog projectId={project.id} name={project.name} onClose={onClose} />
@@ -179,22 +206,8 @@ export function ProjectMenu({
         <button
           type="button"
           className={buttonClass}
-          disabled={clone.isPending || clone.isSuccess}
-          onClick={() =>
-            clone.mutate(
-              {
-                id: project.id,
-                newProjectId: newId(),
-                name: copyName((n) => t('clone.copyOf', { name: n }), project.name),
-              },
-              {
-                onSuccess: (copy) => {
-                  onClose()
-                  navigate(projectPath(copy.id))
-                },
-              },
-            )
-          }
+          disabled={copy.pending}
+          onClick={() => copy.duplicate(project, onClose)}
         >
           {t('projects.duplicate')}
         </button>
@@ -205,9 +218,9 @@ export function ProjectMenu({
           {t('projects.delete')}
         </button>
       </div>
-      {clone.isError && (
+      {copy.error != null && (
         <p role="alert" className="text-danger mt-3">
-          {t(errorKey(clone.error))}
+          {t(errorKey(copy.error))}
         </p>
       )}
       <div className="mt-4 flex justify-end">

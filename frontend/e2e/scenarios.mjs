@@ -127,6 +127,114 @@ const scenarios = {
     await page.context().close()
   },
 
+  async uxPolish() {
+    const page = await open('/')
+    record('"/" opens a project with the side navigation', !!(await page.waitForURL(/\/p\//, { timeout: 15000 }).then(() => true).catch(() => false)))
+    await rendered(page)
+    record('no "Projects" entry in the side navigation', (await page.getByRole('link', { name: 'Projects', exact: true }).count()) === 0)
+    record('no top bar with a project menu', (await page.getByRole('button', { name: 'Project menu' }).count()) === 0)
+    record(
+      'Fit to project is a map control next to the zoom buttons',
+      (await page.locator('.maplibregl-ctrl-top-right button[aria-label="Fit to project"]').count()) === 1,
+    )
+    // clusters: zoomed out far enough the flags of the project share circles
+    await page.evaluate(() => window.__pinmapMap.jumpTo({ center: [10, 40], zoom: 2 }))
+    await rendered(page)
+    const clusters = await until(
+      () => page.evaluate(() => window.__pinmapMap.queryRenderedFeatures({ layers: ['clusters'] }).length > 0),
+      { timeout: 20000 },
+    )
+    record('flags that are close share a circle with their number', !!clusters)
+    await shot(page, 'ux-clusters')
+    const before = await page.evaluate(() => window.__pinmapMap.getZoom())
+    const circle = await page.evaluate(() => {
+      const map = window.__pinmapMap
+      const f = map.queryRenderedFeatures({ layers: ['clusters'] })[0]
+      const p = map.project(f.geometry.coordinates)
+      const box = map.getCanvas().getBoundingClientRect()
+      return { x: box.left + p.x, y: box.top + p.y }
+    })
+    await page.mouse.click(circle.x, circle.y)
+    const zoomed = await until(() => page.evaluate((z) => window.__pinmapMap.getZoom() > z + 0.5, before), { timeout: 10000 })
+    record('a press on a circle zooms in', !!zoomed)
+    // the actions of the open project: a drop-down under the name in the header
+    await page.getByRole('banner').getByRole('button', { name: /Project actions/ }).click()
+    const items = (await page.getByRole('menuitem').allTextContents()).join('|')
+    record('the name in the header drops Rename, Colour, Duplicate, Share, Delete', items === 'Rename|Colour|Duplicate|Share|Delete project', items)
+    await shot(page, 'ux-menu')
+    await page.keyboard.press('Escape')
+    // collapsed: tooltip with the name, painted above the map
+    await page.getByRole('button', { name: /hide navigation/i }).click()
+    await page.locator('aside a[href^="/p/"]').first().hover()
+    const tip = await until(async () => (await page.locator('.pw-rail-tip').count()) === 1, { timeout: 5000 })
+    // painted above the map: see ux-rail.png (the tooltip ignores the pointer, so a hit test cannot tell)
+    record('the collapsed rail shows the project name in a tooltip', !!tip)
+    await shot(page, 'ux-rail')
+    await page.getByRole('button', { name: /show navigation/i }).click()
+    // a press on a connection only shows; the menu changes the mode
+    await page.evaluate(() => window.__pinmapMap.jumpTo({ center: [-2.934, 43.34], zoom: 10 }))
+    await rendered(page)
+    const leg = await at(page, 43.34, -2.934)
+    if (leg) {
+      await page.mouse.click(leg.x, leg.y)
+      await sleep(400)
+      const dialog = page.getByRole('dialog').first()
+      record('a press on a connection shows a read-only card', (await dialog.count()) === 1 && (await dialog.getByRole('button').count()) === 0)
+      await shot(page, 'ux-card')
+    } else record('a press on a connection shows a read-only card', false, 'no thread found')
+    await page.context().close()
+  },
+
+  async dragLink() {
+    const page = await open(`/p/${IDS.empty}`)
+    await rendered(page)
+    await page.evaluate(async (id) => {
+      const pins = [
+        ['aaaaaaaa-0000-4000-8000-000000000001', 'Alpha', 40, -3],
+        ['aaaaaaaa-0000-4000-8000-000000000002', 'Beta', 40, 3],
+      ]
+      for (const [pid, name, lat, lon] of pins)
+        await fetch(`/api/v1/projects/${id}/pins/${pid}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ place: { name, countryCode: 'ES', lat, lon } }),
+        })
+    }, IDS.empty)
+    await page.reload()
+    await rendered(page)
+    await page.evaluate(() => window.__pinmapMap.jumpTo({ center: [0, 40], zoom: 5 }))
+    await rendered(page)
+    await until(() => page.evaluate(() => window.__pinmapMap.queryRenderedFeatures({ layers: ['flags-loose'] }).length === 2), { timeout: 15000 })
+    const a = await at(page, 40, -3)
+    const b = await at(page, 40, 3)
+    // a mouse drag from the flag itself draws the line and does not pan
+    const centre = await page.evaluate(() => window.__pinmapMap.getCenter().lng)
+    await page.mouse.move(a.x + 12, a.y - 28)
+    await page.mouse.down()
+    await page.mouse.move(a.x + 100, a.y - 20, { steps: 5 })
+    const live = await until(() => page.evaluate(() => window.__pinmapMap.queryRenderedFeatures({ layers: ['rubber'] }).length > 0), { timeout: 5000 })
+    record('dragging from a flag draws a line', !!live)
+    record('the map did not pan', Math.abs((await page.evaluate(() => window.__pinmapMap.getCenter().lng)) - centre) < 0.01)
+    await page.mouse.move(b.x + 12, b.y - 28, { steps: 8 })
+    await page.mouse.up()
+    const popover = page.getByRole('dialog', { name: 'Alpha – Beta' })
+    record('dropping on another flag asks for the transport', await popover.waitFor({ timeout: 5000 }).then(() => true).catch(() => false))
+    await shot(page, 'drag-drop')
+    await popover.getByRole('button', { name: 'Car' }).click()
+    const made = await until(async () => (await connectionState(page, IDS.empty)).length === 1, { timeout: 8000 })
+    record('choosing Car creates the connection', !!made)
+    // a drag that is interrupted leaves no line
+    await page.mouse.move(a.x + 12, a.y - 28)
+    await page.mouse.down()
+    await page.mouse.move(a.x + 120, a.y + 60, { steps: 5 })
+    await until(() => page.evaluate(() => window.__pinmapMap.queryRenderedFeatures({ layers: ['rubber'] }).length > 0), { timeout: 5000 })
+    await page.evaluate(() => window.dispatchEvent(new Event('blur')))
+    const gone = await until(() => page.evaluate(() => window.__pinmapMap.queryRenderedFeatures({ layers: ['rubber'] }).length === 0), { timeout: 5000 })
+    record('a lost pointer removes the line', !!gone)
+    await page.mouse.up()
+    await page.context().close()
+  },
+
   async search() {
     const page = await open(`/p/${IDS.orange}`)
     await rendered(page)

@@ -129,3 +129,9 @@ body {
     transition: none !important;
   }
 }
+
+/* The widgets sidebar is sticky and so a stacking context; above the (isolated) page next to it its rail tooltips are not
+   painted under the map. */
+.pw-sidebar {
+  z-index: 1;
+}

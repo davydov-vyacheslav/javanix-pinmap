@@ -23,9 +23,10 @@ import { AddPinDialog } from './AddPinDialog'
 import { ContextMenu, type MenuEntry } from './ContextMenu'
 import { connectionsOf, otherEnd, validTargets } from './graph'
 import { takeHint } from './hints'
-import { ConnectBanner, NoticeBar, useNotice } from './Notice'
+import { NoticeBar, useNotice } from './Notice'
 import { deleteAction, deleteItem, type Target } from './menus'
 import { ConnectionCard } from './ConnectionCard'
+import { ConnectToDialog } from './ConnectToDialog'
 import { ModePopover } from './ModePopover'
 import type { Point } from './popoverPosition'
 import type { Connection, Pin } from '../projects/queries'
@@ -44,6 +45,11 @@ interface Props {
   data: ProjectWithPins
   /** A viewer of a shared link: no add, connect, edit or delete controls. */
   readOnly: boolean
+  /**
+   * The bar over the map with the way back, the name and the project menu. The signed-in owner has none where the side
+   * navigation shows the project (its entry has the name and the "…" menu); phones and a shared view keep it.
+   */
+  topBar?: boolean
   /** Shown over the map next to the project name, for example the way back. */
   back?: ReactNode
   /** Called after the owner deleted the project from its menu. */
@@ -62,7 +68,7 @@ const isTyping = (target: EventTarget | null) =>
  * on a thread edits its mode, a right click or a long press opens the menu); the project menu in the top bar holds the
  * actions of the project. A connection has no direction; every edit is one idempotent request with a client-generated id.
  */
-export function ProjectView({ data, readOnly, back, onDeleted, account }: Props) {
+export function ProjectView({ data, readOnly, topBar = true, back, onDeleted, account }: Props) {
   const t = useT()
   const { project, pins, connections } = data
   const upsert = useUpsertPin(project.id)
@@ -77,8 +83,7 @@ export function ProjectView({ data, readOnly, back, onDeleted, account }: Props)
   const dismissChip = useCallback(() => dispatchChip({ type: 'dismiss' }), [])
   const [deletingId, setDeletingId] = useState<string | null>(null)
   const [menu, setMenu] = useState(false)
-  const [fitKey, setFitKey] = useState(0)
-  // "Connect to…": the pin the connection is made from while the other end is chosen on the map
+  // "Connect to…": the pin the connection is made from while the other end is chosen in the list
   const [connecting, setConnecting] = useState<string | null>(null)
   // a pin that has just been added: the map brings it into view
   const [reveal, setReveal] = useState<string | null>(null)
@@ -107,7 +112,7 @@ export function ProjectView({ data, readOnly, back, onDeleted, account }: Props)
   const nameOf = (pinId: string) => pins.find((p) => p.id === pinId)?.place.name ?? ''
   // an error of an edit is a message that goes away; the dialogs that have their own error line keep it
   const failure =
-    [adding ? null : upsert, deletingId ? null : remove, link, unlink].find((m) => m?.isError)?.error ?? null
+    [adding ? null : upsert, deletingId ? null : remove, connecting ? null : link, unlink].find((m) => m?.isError)?.error ?? null
   useEffect(() => {
     if (failure == null) return
     show({ kind: 'error', text: t(errorKey(failure)) })
@@ -184,6 +189,7 @@ export function ProjectView({ data, readOnly, back, onDeleted, account }: Props)
     dismissChip()
     setOverlay(null)
     setSelection({ kind: 'pin', id: pinId })
+    link.reset()
     setConnecting(pinId)
   }
 
@@ -194,18 +200,13 @@ export function ProjectView({ data, readOnly, back, onDeleted, account }: Props)
     else setDeletingId(action.pinId)
   }
 
-  // the Delete key does what the menu item does for the selection (and says why when it cannot); Enter opens its menu; Escape ends
-  // the choice of the other end of a connection
+  // the Delete key does what the menu item does for the selection (and says why when it cannot); Enter opens its menu
   useEffect(() => {
     if (readOnly) return
     const onKey = (event: KeyboardEvent) => {
       if (event.defaultPrevented || isTyping(event.target)) return
-      if (connecting && event.key === 'Escape') {
-        setConnecting(null)
-        return
-      }
       if (event.key !== 'Delete' && event.key !== 'Enter') return
-      if (overlay || deletingId || adding || menu || document.querySelector('[role="dialog"][aria-modal="true"]'))
+      if (overlay || deletingId || adding || menu || connecting || document.querySelector('[role="dialog"][aria-modal="true"]'))
         return
       if (!selection) return
       if (event.key === 'Delete') {
@@ -254,7 +255,7 @@ export function ProjectView({ data, readOnly, back, onDeleted, account }: Props)
             : []),
         ]
       : []
-    // a pin: "Connect to…" (the other end is chosen on the map), unless it is already connected to every other pin
+    // a pin: "Connect to…" (the other end is chosen in a list), unless it is already connected to every other pin
     const targets = target.kind === 'pin' ? validTargets(pins, connections, target.id) : null
     const connect: MenuEntry[] =
       target.kind === 'pin'
@@ -282,34 +283,33 @@ export function ProjectView({ data, readOnly, back, onDeleted, account }: Props)
     ]
   }
 
-  const connectingName = connecting ? nameOf(connecting) : ''
+  const connectingPin = connecting ? (pins.find((p) => p.id === connecting) ?? null) : null
   const deleteConnection = deleting ? (connectionsOf(connections, deleting.id)[0] ?? null) : null
 
   return (
-    <div className="relative flex h-full min-h-0 w-full">
+    <div className="relative isolate flex h-full min-h-0 w-full">
       <div className="relative min-w-0 flex-1">
         {/* the top bar and the actions come first in the tab order: the map and its controls are many stops */}
-        <div className="absolute top-2 left-2 z-10 flex max-w-[calc(100%-4rem)] flex-wrap items-center gap-2">
-          {back}
-          <h1 className="bg-surface border-line flex min-h-11 min-w-0 items-center gap-2 rounded-xl border px-3 py-2 text-base font-semibold shadow">
-            <span className="h-3 w-3 shrink-0 rounded-full" style={{ backgroundColor: hex }} aria-hidden="true" />
-            <span className="truncate">{project.name}</span>
-          </h1>
-          <button type="button" className={fab} disabled={pins.length === 0} onClick={() => setFitKey((k) => k + 1)}>
-            {t('map.fit')}
-          </button>
-          {!readOnly && (
-            <button
-              type="button"
-              className={`${fab} min-w-11`}
-              aria-label={t('project.menu')}
-              onClick={() => setMenu(true)}
-            >
-              …
-            </button>
-          )}
-          {account}
-        </div>
+        {topBar && (
+          <div className="absolute top-2 left-2 z-10 flex max-w-[calc(100%-4rem)] flex-wrap items-center gap-2">
+            {back}
+            <h1 className="bg-surface border-line flex min-h-11 min-w-0 items-center gap-2 rounded-xl border px-3 py-2 text-base font-semibold shadow">
+              <span className="h-3 w-3 shrink-0 rounded-full" style={{ backgroundColor: hex }} aria-hidden="true" />
+              <span className="truncate">{project.name}</span>
+            </h1>
+            {!readOnly && (
+              <button
+                type="button"
+                className={`${fab} min-w-11`}
+                aria-label={t('project.menu')}
+                onClick={() => setMenu(true)}
+              >
+                …
+              </button>
+            )}
+            {account}
+          </div>
+        )}
         {!readOnly && (
           // above the map credits (they stay readable on every width), not over them
           <button
@@ -326,11 +326,9 @@ export function ProjectView({ data, readOnly, back, onDeleted, account }: Props)
           color={project.color}
           selectedPinId={selection?.kind === 'pin' ? selection.id : null}
           selectedConnectionId={selection?.kind === 'leg' ? selection.connectionId : null}
-          fitKey={fitKey}
+          fitControl
           editable={!readOnly}
           targetsFor={(fromId) => validTargets(pins, connections, fromId)}
-          connectFromId={connecting}
-          onConnectCancel={() => setConnecting(null)}
           revealPinId={reveal}
           onRevealed={() => setReveal(null)}
           onPinClick={(id, at) => {
@@ -418,8 +416,6 @@ export function ProjectView({ data, readOnly, back, onDeleted, account }: Props)
             at={overlay.at}
             ends={[nameOf(editing.pinAId), nameOf(editing.pinBId)]}
             current={editing.transport}
-            busy={link.isPending}
-            onChoose={(mode) => changeMode(editing.id, mode)}
             onClose={closeOverlay}
           />
         )}
@@ -431,17 +427,27 @@ export function ProjectView({ data, readOnly, back, onDeleted, account }: Props)
             onClose={closeOverlay}
           />
         )}
-        {connecting && !readOnly ? (
-          <ConnectBanner
-            text={t('connect.banner', { name: connectingName })}
-            cancelLabel={t('common.cancel')}
-            onCancel={() => setConnecting(null)}
-          />
-        ) : (
-          notice && <NoticeBar notice={notice} onDismiss={dismiss} />
-        )}
+        {notice && <NoticeBar notice={notice} onDismiss={dismiss} />}
       </div>
 
+      {connectingPin && !readOnly && (
+        <ConnectToDialog
+          from={connectingPin}
+          targets={pins.filter((p) => validTargets(pins, connections, connectingPin.id).has(p.id))}
+          busy={link.isPending}
+          error={link.error}
+          onChoose={(toId, transport) =>
+            link.mutate(
+              { connectionId: newId(), input: { pinAId: connectingPin.id, pinBId: toId, transport } },
+              { onSuccess: () => setConnecting(null) },
+            )
+          }
+          onClose={() => {
+            link.reset()
+            setConnecting(null)
+          }}
+        />
+      )}
       {adding && !readOnly && (
         <AddPinDialog
           point={adding.point}

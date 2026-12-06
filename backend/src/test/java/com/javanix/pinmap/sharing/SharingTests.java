@@ -69,7 +69,7 @@ class SharingTests {
         assertThat(second).isEqualTo(first);
         var read = api.as(owner).get("/api/v1/projects/" + project + "/share").expect(200);
         assertThat(read.<String>json("$.token")).isEqualTo(first);
-        assertThat(read.<String>json("$.url")).endsWith("/shared/" + first);
+        assertThat(read.<String>json("$.url")).endsWith("/s/" + first);
     }
 
     @Test

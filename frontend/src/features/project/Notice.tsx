@@ -62,23 +62,3 @@ export function NoticeBar({ notice, onDismiss }: { notice: Notice; onDismiss: ()
     </div>
   )
 }
-
-/** The banner while the other end of a connection is being chosen; it stays until the choice is made or cancelled. */
-export function ConnectBanner({
-  text,
-  cancelLabel,
-  onCancel,
-}: {
-  text: string
-  cancelLabel: string
-  onCancel: () => void
-}) {
-  return (
-    <div role="status" className={box}>
-      <p className="flex-1 py-2 [overflow-wrap:anywhere]">{text}</p>
-      <button type="button" className={`${button} text-accent`} onClick={onCancel}>
-        {cancelLabel}
-      </button>
-    </div>
-  )
-}

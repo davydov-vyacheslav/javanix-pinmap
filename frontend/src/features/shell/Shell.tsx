@@ -1,12 +1,14 @@
 import { AppShell, labelsByLocale, useSidebarCollapsed } from '@javanix-portal/widgets'
-import { useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { useSignOut } from '../identity/queries'
 import { NewProjectDialog } from '../projects/ProjectMenu'
 import { useProjects } from '../projects/queries'
 import { useLocale, useT } from '../../i18n'
 import { navigate, useLocation } from '../../router'
 import { BrandMark } from './icons'
-import { activeNavId, NAV_NEW, shellNav } from './shellNav'
+import { ProjectActions } from './ProjectActions'
+import { activeNavId, activeProjectId, NAV_NEW, shellNav } from './shellNav'
+import { rememberLastProject } from './lastProject'
 import { useAppsUrl } from './usePortal'
 import { useShell } from './useShell'
 
@@ -27,6 +29,10 @@ export function Shell({ name, avatarUrl, children }: { name: string; avatarUrl?:
   const projects = useProjects()
   const [creating, setCreating] = useState(false)
   const nav = shellNav(projects.data, t)
+  const openProject = activeProjectId(path)
+  useEffect(() => {
+    if (openProject) rememberLastProject(openProject)
+  }, [openProject])
   return (
     <AppShell
       className={shell ? undefined : 'safe-pad'}
@@ -46,6 +52,7 @@ export function Shell({ name, avatarUrl, children }: { name: string; avatarUrl?:
       sidebarCollapsible
       sidebarCollapsed={collapsed}
       onSidebarCollapsedChange={setCollapsed}
+      actions={shell ? <ProjectActions projectId={openProject} /> : undefined}
       appsUrl={appsUrl}
       appsFallback={PINMAP_ENTRY}
       currentAppId="pinmap"

@@ -215,7 +215,7 @@ export function startMock({ dist, cluster = 'http://host.docker.internal:9000', 
           url: '',
           createdAt: now(),
         }
-        entry.share.url = `${req.headers.origin ?? 'http://localhost'}/shared/${entry.share.token}`
+        entry.share.url = `${req.headers.origin ?? 'http://localhost'}/s/${entry.share.token}`
         entry.project.shared = true
         return send(res, 200, entry.share)
       }

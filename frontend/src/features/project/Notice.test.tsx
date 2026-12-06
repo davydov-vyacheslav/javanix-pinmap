@@ -1,7 +1,7 @@
 import { act, render, renderHook, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { ConnectBanner, NOTICE_MS, NoticeBar, useNotice } from './Notice'
+import { NOTICE_MS, NoticeBar, useNotice } from './Notice'
 import { takeHint } from './hints'
 
 afterEach(() => {
@@ -51,16 +51,6 @@ describe('NoticeBar', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Undo' }))
     expect(run).toHaveBeenCalledTimes(1)
     expect(onDismiss).toHaveBeenCalledTimes(1)
-  })
-})
-
-describe('ConnectBanner', () => {
-  it('says what to do and can be cancelled', async () => {
-    const onCancel = vi.fn()
-    render(<ConnectBanner text="Choose the pin" cancelLabel="Cancel" onCancel={onCancel} />)
-    expect(screen.getByRole('status')).toHaveTextContent('Choose the pin')
-    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }))
-    expect(onCancel).toHaveBeenCalled()
   })
 })
 

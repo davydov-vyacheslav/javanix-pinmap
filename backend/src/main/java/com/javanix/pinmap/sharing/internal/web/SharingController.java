@@ -66,9 +66,9 @@ class SharingController implements SharingApi {
         return ResponseEntity.status(HttpStatus.CREATED).body(views.project(clone, Role.OWNER));
     }
 
-    // the page that shows a shared project is the SPA route /shared/{token}, on the origin the request came to
+    // the page that shows a shared project is the SPA route /s/{token}, on the origin the request came to
     private static ShareLink toApi(ShareLinkEntity link) {
-        var url = ServletUriComponentsBuilder.fromCurrentContextPath().path("/shared/{token}")
+        var url = ServletUriComponentsBuilder.fromCurrentContextPath().path("/s/{token}")
                 .buildAndExpand(link.getToken()).toUri();
         return new ShareLink(link.getToken(), url, ApiMapping.utc(link.getCreatedAt()));
     }

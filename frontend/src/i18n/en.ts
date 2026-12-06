@@ -13,7 +13,6 @@ export const en = {
   'login.subtitle': "Where you've been, as a graph on a map.",
   'login.button': 'Sign in',
   'login.error': 'Sign-in did not work. Please try again.',
-  'login.map': 'Open the map',
   'login.sharedHint': 'Have a shared link? Open it directly, no sign-in needed.',
 
   'errors.validation': 'The value is not valid.',
@@ -142,9 +141,10 @@ export const en = {
   'ctx.connect': 'Connect to…',
   'ctx.connectNone': 'Every other pin is already connected to this one.',
 
-  'connect.handle': 'Drag to another pin to connect',
   'connect.mode': 'How did you travel?',
-  'connect.banner': 'Choose the pin to connect "{name}" to.',
+  'connect.title': 'Connect "{name}" to…',
+  'connect.search': 'Search pins',
+  'connect.none': 'No pin matches.',
 
   'conn.transport': 'Transport',
   'conn.ends': '{a} – {b}',
@@ -172,7 +172,7 @@ export const en = {
   'data.exporting': 'Preparing…',
 
   'hint.pin':
-    'Drag from the arrow beside the flag to another pin to connect them. Touch and hold a flag or a line for its menu.',
+    'Drag from a flag to another pin to connect them. Touch and hold a flag, then drag, to connect on a touch screen; hold longer for the menu.',
   'hint.leg': 'Touch and hold a line (or right-click it) to delete it.',
 } as const
 

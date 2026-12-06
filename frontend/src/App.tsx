@@ -9,13 +9,16 @@ import { ME_KEY, useMe } from './features/identity/queries'
 import { markSessionEnded } from './features/identity/sessionEnded'
 import { ProjectPage } from './features/project/ProjectPage'
 import { ProjectsPage } from './features/projects/ProjectsPage'
+import { useProjects } from './features/projects/queries'
 import { SettingsPage } from './features/settings/SettingsPage'
 import { useSettings, type UserSettings } from './features/settings/queries'
 import { takePendingClone } from './features/share/pendingClone'
 import { SharedPage } from './features/share/SharedPage'
+import { lastProject } from './features/shell/lastProject'
 import { Shell } from './features/shell/Shell'
+import { useShell } from './features/shell/useShell'
 import { LocaleProvider, deviceLocale, useT } from './i18n'
-import { matchRoute, navigate, sharedPath, useLocation, type Route } from './router'
+import { matchRoute, navigate, projectPath, sharedPath, useLocation, type Route } from './router'
 
 // the map code (MapLibre and its worker) is only downloaded by the screens that show a map
 const AnonymousMapPage = lazy(() =>
@@ -32,6 +35,22 @@ function Retry({ error, onRetry }: { error: unknown; onRetry: () => void }) {
       </button>
     </main>
   )
+}
+
+/**
+ * `/`: with the side navigation the way in is the last open project (or the first); the projects screen is for phones and
+ * for an account that has no project yet.
+ */
+function Home() {
+  const shell = useShell()
+  const projects = useProjects()
+  const list = projects.data
+  const target = list?.length ? (list.find((p) => p.id === lastProject()) ?? list[0]!).id : null
+  useEffect(() => {
+    if (shell && target) navigate(projectPath(target), true)
+  }, [shell, target])
+  if (shell && (projects.isPending || target)) return <Loading />
+  return <ProjectsPage />
 }
 
 function SignedIn({
@@ -61,7 +80,7 @@ function SignedIn({
   let content: ReactNode = null
   switch (route.name) {
     case 'projects':
-      content = <ProjectsPage />
+      content = <Home />
       break
     case 'project':
       content = <ProjectPage key={route.id} id={route.id} />
